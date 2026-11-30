@@ -1,0 +1,18 @@
+# Plan de deploiement de l'API sur Render (plan gratuit). Les valeurs secretes sont saisies sur Render, jamais ici.
+services:
+  - type: web
+    name: compta-ci-api
+    runtime: docker
+    dockerfilePath: ./service/Dockerfile
+    dockerContext: ./service
+    plan: free
+    healthCheckPath: /v1/sante
+    envVars:
+      - key: COMPTA_DATABASE_URL
+        sync: false
+      - key: COMPTA_JWKS_URL
+        value: https://hbgwphoypdzordsdadei.supabase.co/auth/v1/.well-known/jwks.json
+      - key: COMPTA_ORIGINES
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
