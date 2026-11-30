@@ -95,6 +95,12 @@ def mes_entreprises(conn=Depends(connexion), uid: str = Depends(utilisateur)):
     return [{"id": str(i), "raison_sociale": r, "secteur": s, "role": role} for i, r, s, role in lignes]
 
 
+@app.get("/v1/secteurs")
+def secteurs(conn=Depends(connexion)):
+    lignes = conn.execute("select code, libelle, description from profils_sectoriels order by (code = 'general') desc, libelle").fetchall()
+    return [{"code": c, "libelle": l, "description": d} for c, l, d in lignes]
+
+
 @app.post("/v1/entreprises", status_code=201)
 def creer_entreprise(e: NouvelleEntreprise, conn=Depends(connexion)):
     org = conn.execute("select creer_organisation(%s, %s, %s, %s, 'entreprise', %s, %s)",
