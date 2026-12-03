@@ -89,6 +89,7 @@ def sante():
 
 @app.get("/v1/entreprises")
 def mes_entreprises(conn=Depends(connexion), uid: str = Depends(utilisateur)):
+    conn.execute("select accepter_invitations()")  # rattache la personne aux entreprises qui l'ont invitee
     lignes = conn.execute(
         """select o.id, o.raison_sociale, o.secteur, m.role::text from organisations o
            join membres m on m.organisation_id = o.id and m.utilisateur_id = %s order by o.raison_sociale""", (uid,)).fetchall()
@@ -105,6 +106,7 @@ def secteurs(conn=Depends(connexion)):
 def creer_entreprise(e: NouvelleEntreprise, conn=Depends(connexion)):
     org = conn.execute("select creer_organisation(%s, %s, %s, %s, 'entreprise', %s, %s)",
                        (e.raison_sociale, e.ncc, e.forme_juridique, e.regime_fiscal, e.debut_exercice, e.secteur)).fetchone()[0]
+    conn.execute("select role_createur_rh(%s)", (org,))
     return {"id": str(org)}
 
 
@@ -250,6 +252,14 @@ class Primes(BaseModel):
 
 @app.post("/v1/entreprises/{org}/paie/{annee}/{mois}", status_code=201)
 def lancer_la_paie(annee: int, mois: int, p: Primes, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    role = conn.execute("select role::text from membres where organisation_id = %s and utilisateur_id = auth.uid()", (org,)).fetchone()
+    if role and role[0] == "rh":
+        # Le RH calcule la paie ; l'ecriture comptable qui en decoule se passe avec les droits de l'application, pour ce seul calcul.
+        conn.execute("reset role")
+        try:
+            return paie.generer_paie(conn, org, date(annee, mois, 1), p.primes)
+        finally:
+            conn.execute("set role authenticated")
     return paie.generer_paie(conn, org, date(annee, mois, 1), p.primes)
 
 
@@ -387,6 +397,8 @@ def liste_des_factures(org: str = Depends(org_accessible), conn=Depends(connexio
     return [dict(zip(cles, (str(l[0]), *l[1:]))) for l in lignes]
 
 
+from .equipe import router as routeur_equipe  # noqa: E402
+app.include_router(routeur_equipe)
 from .extensions import router  # noqa: E402
 
 app.include_router(router)

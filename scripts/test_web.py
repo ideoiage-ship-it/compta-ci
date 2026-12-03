@@ -78,8 +78,8 @@ with sync_playwright() as p:
     ok(True, "vue a verifier chargee")
 
     # --- Etats et documents
-    pg.click("#espace"); pg.wait_for_selector("body[data-espace=pro]")
-    ok(pg.locator("#menu a").count() == 12, "espace pro : menu lateral", str(pg.locator("#menu a").count()))
+    pg.wait_for_selector("body[data-espace=pro]")
+    ok(pg.locator("#menu a").count() == 13, "espace pro : menu lateral", str(pg.locator("#menu a").count()))
     pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#res table")
     ok("701" in pg.inner_text("#res") and "521" in pg.inner_text("#res"), "balance avec comptes 701 et 521")
     pg.screenshot(path="/tmp/web_pro.png")
@@ -115,7 +115,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__lent = false; }")
 
     # --- Mobile
-    pg.click("#espace"); pg.set_viewport_size({"width": 390, "height": 800}); pg.click("#menu a[data-vue=accueil]"); pg.wait_for_selector(".grand.premier")
+    pg.set_viewport_size({"width": 390, "height": 800}); pg.click("#menu a[data-vue=accueil]"); pg.wait_for_selector(".grand.premier")
     ok(pg.evaluate("document.documentElement.scrollWidth <= 392"), "mobile : pas de debordement horizontal", str(pg.evaluate("document.documentElement.scrollWidth")))
     pg.screenshot(path="/tmp/web_mobile.png")
     ok(not erreurs, "aucune erreur JavaScript", str(erreurs))

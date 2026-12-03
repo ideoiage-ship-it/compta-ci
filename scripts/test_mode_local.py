@@ -52,7 +52,7 @@ with sync_playwright() as p:
     pg.fill("#mdp", "MotDePasse2026"); pg.click("#valider"); pg.wait_for_selector("#choix-entreprise", timeout=15000)
     ok("Entreprise Locale SARL" in pg.inner_text("#choix-entreprise"), "reconnexion : les donnees sont la")
     # etats financiers : le moteur calcule hors ligne
-    pg.click("#espace"); pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#vue table", timeout=15000)
+    pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#vue table", timeout=15000)
     ok("750" in pg.inner_text("#vue"), "etats financiers calcules par le moteur local", pg.inner_text("#vue")[:200])
     # document imprimable dans le cadre d'apercu
     pg.click("#menu a[data-vue=documents]"); pg.wait_for_selector("#ok"); pg.click("#ok")

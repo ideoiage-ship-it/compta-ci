@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Compta-CI">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 %%CSS%%
+<link rel="stylesheet" href="pro.css">
 <style>
 #connexion{min-height:100vh;display:grid;place-items:center;padding:20px}
 #connexion .carte{width:min(420px,100%);padding:30px}
@@ -61,6 +62,10 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
     <h1>Compta-CI</h1>
     <p class="note">Comptabilité et fiscalité pour les entreprises ivoiriennes</p>
     <form id="form-connexion">
+      <fieldset class="profils" id="choix-profil" hidden><legend>Je crée mon compte en tant que</legend>
+        <label class="profil"><input type="radio" name="profil" value="comptable" checked><span><b>Comptable</b><small>Comptabilité, fiscalité, paie et états de l'entreprise</small></span></label>
+        <label class="profil"><input type="radio" name="profil" value="rh"><span><b>Responsable RH</b><small>Salariés, paie, congés et documents du personnel</small></span></label>
+      </fieldset>
       <label class="champ">Adresse courriel<input id="courriel" type="email" autocomplete="username" required></label>
       <label class="champ">Mot de passe<input id="mdp" type="password" autocomplete="current-password" minlength="8" required></label>
       <button class="bouton" type="submit" id="valider" style="margin-top:16px;width:100%">Se connecter</button>
@@ -81,7 +86,6 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
       <div class="menu" id="menu"></div>
       <div class="reglages-nav">
         <select id="choix-entreprise" aria-label="Entreprise"></select>
-        <button class="bouton discret" id="espace" type="button"></button>
         <button class="bouton discret" id="installer" type="button" hidden>Installer l'application</button>
         <button class="bouton discret" id="sortir" type="button">Se déconnecter</button>
       </div>

@@ -1,5 +1,5 @@
 // Ressources humaines : personnel, paie, conges. Ces ecrans s'ajoutent aux vues de app.js et alimentent la comptabilite.
-export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ }) {
+export function installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ }) {
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const moisCourant = () => auj().slice(0, 7);
   const choixMois = (id, valeur) => `<label class="champ">Mois<input id="${id}" type="month" value="${valeur}"></label>`;
@@ -53,9 +53,10 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
       const [a, m] = decoupe(mois);
       const [salaries, livre] = await Promise.all([api(`${base()}/rh/salaries?au=${mois}-28`), api(`${base()}/paie/${a}/${m}`)]);
       const present = salaries.filter(s => s.present);
+      const rh = etat.profil === "rh";
       let reglements = [];
-      if (livre.length) reglements = await api(`${base()}/rh/paie/${a}/${m}/reglements`).catch(() => []);
-      const controle = await api(`${base()}/rh/controle/${a}`);
+      if (livre.length && !rh) reglements = await api(`${base()}/rh/paie/${a}/${m}/reglements`).catch(() => []);
+      const controle = rh ? null : await api(`${base()}/rh/controle/${a}`);
       const total = k => livre.reduce((t, x) => t + x[k], 0);
       rendre(mon, entete("Paie", "Calcul des bulletins, écriture comptable, puis règlement des salaires et des organismes.") +
         `<div class="carte"><h2>Paie de ${esc(libelleMois(mois))}</h2><div class="formulaire">${choixMois("p-mois", mois)}</div>
@@ -65,12 +66,12 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
           livre.map(x => [esc(x.matricule), esc(x.nom), f(x.brut_imposable), f(x.indemnites), f(x.its), f(x.cnps_salarie), f(x.cmu_salarie), `<strong>${f(x.net_a_payer)}</strong>`, `<button class="bouton discret bul" data-m="${esc(x.matricule)}" type="button">Bulletin</button>`]))}
           <p class="aide">Total net à payer : <strong>${f(total("net_a_payer"))} F CFA</strong>.</p>
           <div class="actions"><button class="bouton discret" id="p-imprimer" type="button">Livre de paie</button> <button class="bouton discret" id="p-cnps" type="button">État CNPS du mois</button> <button class="bouton discret" id="p-its" type="button">État ITS du mois</button></div></div>
-        <div class="carte"><h2>Règlements</h2>${tableau([["À régler"], ["Compte"], ["Dû", 1], ["Déjà réglé", 1], ["Reste", 1], [""]],
+        ${rh ? "" : `<div class="carte"><h2>Règlements</h2>${tableau([["À régler"], ["Compte"], ["Dû", 1], ["Déjà réglé", 1], ["Reste", 1], [""]],
           reglements.map(r => [esc(r.libelle), esc(r.compte), f(r.du), f(r.regle), f(r.reste), r.reste > 0 ? `<input type="checkbox" class="rg" value="${esc(r.element)}" aria-label="Régler ${esc(r.libelle)}" checked>` : pastille("payee")]))}
           <div class="formulaire" style="margin-top:10px"><label class="champ">Date<input id="r-date" type="date" value="${auj()}"></label><label class="champ">Payé par<select id="r-mode"><option value="banque">Banque</option><option value="caisse">Caisse</option><option value="mobile_money">Mobile money</option></select></label>
-          <div style="align-self:end"><button class="bouton" id="r-ok" type="button">Enregistrer le règlement</button></div></div></div>` : "") +
-        `<div class="carte"><h2>Contrôle paie et comptabilité ${a}</h2><p class="aide">${controle.mois_comptabilises} mois de paie comptabilisés. ${controle.concordant ? '<span class="pastille bon">Les bulletins correspondent aux comptes</span>' : '<span class="pastille alerte">Écart à examiner</span>'}</p>
-          ${tableau([["Compte"], ["Bulletins", 1], ["Comptabilité", 1], ["Écart", 1]], controle.lignes.map(l => [esc(l.compte), f(l.bulletins), f(l.comptabilite), f(l.ecart)]))}</div>`);
+          <div style="align-self:end"><button class="bouton" id="r-ok" type="button">Enregistrer le règlement</button></div></div></div>`}` : "") +
+        (rh ? "" : `<div class="carte"><h2>Contrôle paie et comptabilité ${a}</h2><p class="aide">${controle.mois_comptabilises} mois de paie comptabilisés. ${controle.concordant ? '<span class="pastille bon">Les bulletins correspondent aux comptes</span>' : '<span class="pastille alerte">Écart à examiner</span>'}</p>
+          ${tableau([["Compte"], ["Bulletins", 1], ["Comptabilité", 1], ["Écart", 1]], controle.lignes.map(l => [esc(l.compte), f(l.bulletins), f(l.comptabilite), f(l.ecart)]))}</div>`));
       const ch = $("#p-mois"); ch.onchange = () => { if (ch.value) { etat.moisPaie = ch.value; aller("paie"); } };
       const lancer = $("#p-lancer");
       if (lancer) lancer.onclick = async () => {
@@ -114,5 +115,65 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
       decider(".oui", true); decider(".non", false);
     },
   });
+  // --- Plateforme du responsable RH : accueil, documents du personnel, equipe -------------------------------------------
+  const accueilCompta = VUES.accueil;
+  const DOCS_RH = [["contrat_de_travail", "Contrat de travail", "sal"], ["attestation_de_travail", "Attestation de travail", "sal"], ["attestation_de_salaire", "Attestation de salaire", "sal"],
+    ["bulletin", "Bulletin de paie", "salmois"], ["livre_de_paie", "Livre de paie", "mois"], ["etat_cnps", "État CNPS du mois", "mois"], ["etat_its", "État ITS du mois", "mois"]];
+  Object.assign(VUES, {
+    async accueil() {
+      if (etat.profil !== "rh") return accueilCompta();
+      const mon = etat.nav;
+      const [s, alertes] = await Promise.all([api(`${base()}/rh/synthese?au=${auj()}`), api(`${base()}/rh/alertes?au=${auj()}`).catch(() => [])]);
+      const nom = (etat.entreprises.find(e => e.id === etat.org) || {}).raison_sociale || "";
+      const tuile = (t, v, u) => `<div class="carte vivante"><h2>${esc(t)}</h2><div class="gros"><span data-n="${v}">0</span><small>${esc(u)}</small></div></div>`;
+      rendre(mon, entete(nom, `Ressources humaines, situation au ${new Date().toLocaleDateString("fr-FR")}`) +
+        `<div class="grille actions-accueil">
+          <a class="grand premier" href="#personnel" data-vue="personnel"><b>Ajouter un salarié</b><span>Fiche, contrat et salaire de base</span></a>
+          <a class="grand" href="#paie" data-vue="paie"><b>Préparer la paie</b><span>Bulletins, états CNPS et ITS</span></a>
+          <a class="grand" href="#conges" data-vue="conges"><b>Traiter les congés</b><span>Demandes, décisions, alertes</span></a>
+          <a class="grand" href="#docsrh" data-vue="docsrh"><b>Documents RH</b><span>Contrats, attestations, bulletins</span></a>
+        </div>
+        <div class="grille tuiles">${tuile("Effectif", s.effectif, "salariés")}${tuile("Masse salariale mensuelle", s.masse_salariale_mensuelle, "F CFA")}${tuile("Congés à traiter", s.conges_en_attente, "demandes")}${tuile("Alertes", alertes.length, "à suivre")}</div>
+        <div class="carte"><h2>Alertes du personnel</h2>${alertes.length ? tableau([["Salarié"], ["Alerte"], ["Date"]], alertes.map(x => [esc(x.matricule || ""), esc(x.message || x.code), esc(x.echeance || "")])) : vide("Aucune alerte dans les 30 prochains jours.")}</div>`);
+      $$("#vue [data-vue]").forEach(a => a.onclick = ev => { ev.preventDefault(); aller(a.dataset.vue); });
+    },
+
+    async docsrh() {
+      const mon = etat.nav;
+      const salaries = (await api(`${base()}/rh/salaries?au=${auj()}`)).filter(s => s.present);
+      rendre(mon, entete("Documents RH", "Contrats, attestations, bulletins et états du personnel, à imprimer ou à enregistrer en PDF.") +
+        `<div class="carte"><div class="formulaire">
+          <label class="champ">Document<select id="dr-doc">${DOCS_RH.map(d => `<option value="${d[0]}" data-t="${d[2]}">${esc(d[1])}</option>`).join("")}</select></label>
+          <label class="champ" id="dr-s">Salarié<select id="dr-mat">${salaries.map(s => `<option value="${esc(s.matricule)}">${esc(s.matricule)} ${esc(s.nom)}</option>`).join("")}</select></label>
+          <label class="champ" id="dr-m">Mois<input id="dr-mois" type="month" value="${moisCourant()}"></label>
+          <div style="align-self:end"><button class="bouton" id="dr-ok" type="button">Aperçu</button></div></div>
+          ${salaries.length ? "" : vide("Ajoutez d'abord un salarié dans la rubrique Salariés.")}</div>`);
+      const ajuster = () => { const t = $("#dr-doc").selectedOptions[0].dataset.t; $("#dr-s").hidden = t === "mois"; $("#dr-m").hidden = t === "sal"; };
+      $("#dr-doc").onchange = ajuster; ajuster();
+      $("#dr-ok").onclick = async ev => {
+        const o = $("#dr-doc").selectedOptions[0], t = o.dataset.t, extra = {};
+        if (t !== "mois") { if (!$("#dr-mat").value) return dire("Choisissez un salarié.", true); extra.matricule = $("#dr-mat").value; }
+        if (t !== "sal") extra.mois = `${$("#dr-mois").value}-01`;
+        try { await chargement(ev.target, () => apercu(o.value, extra)); } catch (e) { dire(e.message, true); }
+      };
+    },
+
+    async equipe() {
+      const mon = etat.nav;
+      const e = await api(`${base()}/equipe`);
+      const autre = etat.profil === "rh" ? ["comptable", "comptable"] : ["rh", "responsable RH"];
+      const roles = { proprietaire: "Propriétaire", comptable: "Comptable", rh: "Responsable RH", collaborateur: "Collaborateur", expert_comptable: "Expert-comptable", lecteur: "Lecteur", auditeur: "Auditeur" };
+      rendre(mon, entete("Équipe", "Le comptable et le responsable RH travaillent sur les mêmes données, chacun dans sa plateforme.") +
+        `<div class="carte"><h2>Qui a accès</h2>${tableau([["Rôle"], ["Personnes", 1]], Object.entries(e.membres).map(([r, n]) => [esc(roles[r] || r), n]), "Aucun membre.")}</div>
+        <div class="carte"><h2>Inviter ${autre[0] === "rh" ? "un responsable RH" : "un comptable"}</h2><p class="aide">${autre[0] === "rh" ? "Il aura sa plateforme RH : salariés, paie, congés et documents. Il ne voit pas la comptabilité." : "Il aura la plateforme comptable complète et validera les paies et les règlements."} La personne se connecte avec cette adresse courriel et retrouve l'entreprise.</p>
+          <form id="inv"><div class="formulaire"><label class="champ">Adresse courriel<input id="inv-mel" type="email" required></label><div style="align-self:end"><button class="bouton" id="inv-ok" type="submit">Envoyer l'invitation</button></div></div></form></div>
+        <div class="carte"><h2>Invitations</h2>${tableau([["Courriel"], ["Rôle"], ["État"]], e.invitations.map(i => [esc(i.courriel), esc(roles[i.role] || i.role), i.acceptee ? '<span class="pastille bon">Acceptée</span>' : '<span class="pastille attente">En attente</span>']), "Aucune invitation.")}</div>`);
+      $("#inv").onsubmit = async ev => { ev.preventDefault();
+        try { await chargement($("#inv-ok"), () => post(`${base()}/invitations`, { courriel: $("#inv-mel").value, role: autre[0] })); await aller("equipe"); dire("Invitation enregistrée."); }
+        catch (x) { dire(x.message, true); } };
+    },
+  });
+
+  // Le comptable retrouve le personnel dans son menu ; le responsable RH a son propre menu (MENU_RH).
   MENU_PRO.splice(2, 0, ["Personnel", [["personnel", "Salariés"], ["paie", "Paie"], ["conges", "Congés et absences"]]]);
 }

@@ -47,12 +47,20 @@ def utilisateur(identite: HTTPAuthorizationCredentials | None = Depends(porteur)
         raise HTTPException(401, "Session invalide ou expirée") from None
 
 
-def connexion(request: Request, uid: str = Depends(utilisateur)) -> Iterator[psycopg.Connection]:
+def courriel_session(identite: HTTPAuthorizationCredentials | None = Depends(porteur)) -> str:
+    """Courriel du jeton deja verifie par utilisateur(). Sert a rattacher une personne aux entreprises qui l'ont invitee."""
+    try:
+        return str(_verifier(identite.credentials).get("email") or "").lower()
+    except Exception:
+        return ""
+
+
+def connexion(request: Request, uid: str = Depends(utilisateur), courriel: str = Depends(courriel_session)) -> Iterator[psycopg.Connection]:
     """Une connexion par appel, ouverte au nom de l'utilisateur et refermee a la fin."""
     with psycopg.connect(os.environ.get("COMPTA_DATABASE_URL", "dbname=compta_test"), autocommit=True) as conn:
         conn.execute("set role authenticated")
         conn.execute("select set_config('request.jwt.claim.sub', %s, false), set_config('request.jwt.claims', %s, false)",
-                     (uid, json.dumps({"sub": uid, "role": "authenticated"})))
+                     (uid, json.dumps({"sub": uid, "role": "authenticated", "email": courriel})))
         yield conn
 
 

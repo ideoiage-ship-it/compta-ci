@@ -9,6 +9,10 @@ def ok(cond, nom, detail=""):
     verifs.append(bool(cond)); print(("OK   " if cond else "ECHEC"), nom, "" if cond else detail)
 
 courriel = f"rh-{uuid.uuid4().hex[:6]}@exemple.ci"
+def fermer(pg):
+    """Ferme l'apercu et laisse le navigateur redessiner avant le clic suivant (sinon Chrome sans ecran peut perdre ce clic)."""
+    pg.click("#ap-fermer"); pg.wait_for_selector("#apercu:not(.ouvert)", state="attached"); pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); time.sleep(0.3)
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     ctx = b.new_context(viewport={"width": 1300, "height": 900})
@@ -19,7 +23,6 @@ with sync_playwright() as p:
     pg.click("#bascule"); pg.fill("#courriel", courriel); pg.fill("#mdp", "MotDePasse2026"); pg.click("#valider")
     pg.wait_for_selector("#ent"); pg.fill("#rs", "Entreprise RH SARL"); pg.fill("#ncc", "2608888Z"); pg.click("#ent button[type=submit]")
     pg.wait_for_selector(".grand.premier")
-    pg.click("#espace")
     ok(pg.locator("#menu a[data-vue=personnel]").count() == 1 and pg.locator("#menu a[data-vue=paie]").count() == 1, "menu Personnel, Paie et Conges present")
 
     pg.click("#menu a[data-vue=personnel]"); pg.wait_for_selector("#sal")
@@ -58,16 +61,16 @@ with sync_playwright() as p:
     pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
     html = pg.evaluate("document.querySelector('#cadre').srcdoc")
     ok("Kouassi" in html and "ulletin" in html, "bouton Bulletin ouvre le bulletin du salarie")
-    pg.click("#ap-fermer"); pg.click("#p-cnps"); pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
+    fermer(pg); pg.click("#p-cnps"); pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
     html = pg.evaluate("document.querySelector('#cadre').srcdoc")
-    ok("CNPS" in html, "bouton Etat CNPS ouvre l'etat du mois"); pg.click("#ap-fermer")
+    ok("CNPS" in html, "bouton Etat CNPS ouvre l'etat du mois"); fermer(pg)
     pg.click("#p-its"); pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
-    ok("Impôts sur les salaires" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Etat ITS ouvre l'etat du mois"); pg.click("#ap-fermer")
+    ok("Impôts sur les salaires" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Etat ITS ouvre l'etat du mois"); fermer(pg)
     pg.click("#menu a[data-vue=personnel]"); pg.wait_for_selector(".doc")
     pg.locator(".doc[data-d=contrat_de_travail]").first.click(); pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
-    ok("ontrat" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Contrat ouvre le contrat"); pg.click("#ap-fermer")
+    ok("ontrat" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Contrat ouvre le contrat"); fermer(pg)
     pg.locator(".doc[data-d=attestation_de_travail]").first.click(); pg.wait_for_selector('#apercu.ouvert'); time.sleep(.6)
-    ok("ttestation" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Attestation de travail ouvre le document"); pg.click("#ap-fermer")
+    ok("ttestation" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Attestation de travail ouvre le document"); fermer(pg)
 
     pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#vue table", timeout=15000)
     pg.fill("#du", "2026-01-01"); pg.fill("#au", "2026-12-31"); pg.click("#ok"); time.sleep(1.5)

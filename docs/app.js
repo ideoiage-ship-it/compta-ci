@@ -10,7 +10,7 @@ const montant = s => { const n = parseInt(String(s ?? "").replace(/[\s  ]/g, 
 const stock = { lire: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } } };
 
 let jeton = null, supabase = null, inscription = false;
-const etat = { nav: 0, entreprises: [], org: null, vue: "accueil", espace: stock.lire("espace") === "pro" ? "pro" : "simple" };
+const etat = { nav: 0, entreprises: [], org: null, vue: "accueil", profil: "comptable" };
 
 // Version installee sur ordinateur : comptes locaux, memes gestes que Supabase Auth, aucun reseau externe.
 function clientLocal() {
@@ -96,7 +96,7 @@ async function chargement(btn, travail) {
 }
 
 // --- Connexion --------------------------------------------------------------------------------------------------------
-$("#bascule").onclick = () => { inscription = !inscription; $("#valider").textContent = inscription ? "Créer mon compte" : "Se connecter"; $("#bascule").textContent = inscription ? "J'ai déjà un compte" : "Créer un compte"; };
+$("#bascule").onclick = () => { inscription = !inscription; $("#choix-profil").hidden = !inscription; $("#valider").textContent = inscription ? "Créer mon compte" : "Se connecter"; $("#bascule").textContent = inscription ? "J'ai déjà un compte" : "Créer un compte"; };
 $("#form-connexion").onsubmit = async ev => {
   ev.preventDefault(); const m = $("#msg-connexion"); m.hidden = true;
   if (!supabase) { m.textContent = "Service de connexion indisponible."; m.className = "message erreur"; m.hidden = false; return; }
@@ -104,17 +104,20 @@ $("#form-connexion").onsubmit = async ev => {
   const { data, error } = inscription ? await supabase.auth.signUp(identifiants) : await supabase.auth.signInWithPassword(identifiants);
   if (error) { m.textContent = "Connexion impossible : " + error.message; m.className = "message erreur"; m.hidden = false; return; }
   if (!data.session) { m.textContent = "Compte créé. Confirmez votre adresse par le courriel reçu, puis connectez-vous."; m.className = "message"; m.hidden = false; return; }
-  jeton = data.session.access_token; await ouvrirAvecTransition();
+  jeton = data.session.access_token;
+  if (inscription) { const choix = document.querySelector("input[name=profil]:checked"); try { await post("/moi/profil", { profil: choix ? choix.value : "comptable" }); } catch (e) { /* le profil se règle une seule fois ; un compte existant garde le sien */ } }
+  await ouvrirAvecTransition();
 };
 async function deconnecter() { if (supabase) await supabase.auth.signOut(); jeton = null; $("#appli").classList.remove("ouvert"); $("#connexion").style.display = ""; }
 $("#sortir").onclick = deconnecter;
 
-// --- Menus : espace simple (dirigeant) et espace professionnel ----------------------------------------------------
-const MENU = [["accueil", "Accueil"], ["recues", "Factures reçues"], ["verifier", "À vérifier"], ["ventes", "Factures clients"], ["banque", "Ma banque"], ["ecritures", "Mon comptable"]];
+// --- Menus : une plateforme par profil (comptable ou responsable RH) -----------------------------------------------
 const MENU_PRO = [["Travail", [["accueil", "Tableau de bord"], ["ecritures", "Journal et saisie"], ["verifier", "Pièces à réviser"], ["recues", "Dépôt de pièces"]]],
   ["Gestion", [["ventes", "Factures clients"], ["banque", "Rapprochement bancaire"]]],
   ["Sorties", [["etats", "États financiers"], ["documents", "Documents imprimables"]]],
-  ["Dossier", [["nouvelle", "Nouvelle entreprise"]]]];
+  ["Dossier", [["equipe", "Équipe"], ["nouvelle", "Nouvelle entreprise"]]]];
+const MENU_RH = [["Ressources humaines", [["accueil", "Tableau de bord"], ["personnel", "Salariés"], ["paie", "Paie"], ["conges", "Congés et absences"], ["docsrh", "Documents RH"]]],
+  ["Dossier", [["equipe", "Équipe"], ["nouvelle", "Nouvelle entreprise"]]]];
 const ICONES = {
   accueil: "M3 13h8V3H3zM13 21h8v-8h-8zM13 3v6h8V3zM3 21h8v-6H3z", ecritures: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h14v14H6.5A2.5 2.5 0 0 0 4 19.5z",
   verifier: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3", recues: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
@@ -122,18 +125,16 @@ const ICONES = {
   personnel: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   paie: "M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01", conges: "M3 4h18v18H3zM16 2v4M8 2v4M3 10h18",
   etats: "M3 3v18h18M7 16v-5M12 16V7M17 16v-8", documents: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
+  docsrh: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4", equipe: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3M16 3.13a4 4 0 0 1 0 7.75",
   nouvelle: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 8v8M8 12h8" };
 const icone = v => `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES[v] || "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"}"/></svg>`;
 function dessinerMenu() {
-  document.body.dataset.espace = etat.espace;
-  $("#espace").textContent = etat.espace === "pro" ? "Passer à la vue simple" : "Espace professionnel";
+  document.body.dataset.espace = "pro"; document.body.dataset.profil = etat.profil;
   const lien = ([v, t]) => `<a href="#${v}" data-vue="${v}" ${etat.vue === v ? 'aria-current="page"' : ""}>${icone(v)}<span>${esc(t)}</span></a>`;
-  $("#menu").innerHTML = etat.espace === "pro"
-    ? MENU_PRO.map(([titre, liens]) => `<small>${esc(titre)}</small>${liens.map(lien).join("")}`).join("")
-    : MENU.map(lien).join("") + lien(["nouvelle", "Nouvelle entreprise"]);
+  const menu = etat.profil === "rh" ? MENU_RH : MENU_PRO;
+  $("#menu").innerHTML = menu.map(([titre, liens]) => `<small>${esc(titre)}</small>${liens.map(lien).join("")}`).join("");
   $$("#menu a").forEach(a => a.onclick = ev => { ev.preventDefault(); aller(a.dataset.vue); });
 }
-$("#espace").onclick = () => { etat.espace = etat.espace === "pro" ? "simple" : "pro"; stock.ecrire("espace", etat.espace); dessinerMenu(); };
 
 // --- Application ------------------------------------------------------------------------------------------------------
 // Transition apres la connexion : l'ecran se ferme sur une animation sobre, le temps de charger l'espace, puis s'ouvre.
@@ -153,6 +154,8 @@ async function ouvrirAvecTransition() {
 async function ouvrir() {
   $("#connexion").style.display = "none"; $("#appli").classList.add("ouvert");
   try {
+    try { etat.profil = (await api("/moi")).profil === "rh" ? "rh" : "comptable"; } catch (e) { etat.profil = "comptable"; }
+    document.body.dataset.profil = etat.profil;
     etat.entreprises = await api("/entreprises");
     const sel = $("#choix-entreprise");
     sel.innerHTML = etat.entreprises.map(e => `<option value="${esc(e.id)}">${esc(e.raison_sociale)}</option>`).join("");
@@ -395,7 +398,7 @@ async function installer() {
   try { await invite.userChoice; } catch (e) { /* choix ignore */ }
   invite = null; majInstaller();
 }
-installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ });
+installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ });
 $("#installer").onclick = installer;
 $("#installer-connexion").onclick = installer;
 const majReseau = () => { $("#hors-ligne").hidden = navigator.onLine; };
