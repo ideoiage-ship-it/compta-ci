@@ -248,12 +248,29 @@ const tableau = (entetes, lignes, videTexte = "Rien pour le moment.") => `<div c
 const periode = () => `<div class="formulaire"><label class="champ">Du<input id="du" type="date" value="${debutAnnee()}"></label><label class="champ">Au<input id="au" type="date" value="${auj()}"></label><div style="align-self:end"><button class="bouton" id="ok" type="button">Afficher</button></div></div>`;
 
 // --- Apercu avant impression --------------------------------------------------------------------------------------------
+let documentOuvert = { html: "", titre: "document" };
 async function apercu(document_, params) {
-  const html = await api(`${base()}/documents/${document_}?${new URLSearchParams(params)}`);
-  $("#cadre").srcdoc = html; $("#apercu").classList.add("ouvert");
+  const brut = await api(`${base()}/documents/${document_}?${new URLSearchParams(params)}`);
+  const titre = (/<title>([^<]*)<\/title>/.exec(brut) || [, "document"])[1].replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'");
+  documentOuvert = { html: brut, titre };
+  // Le document s'affiche sans aucun script (sandbox sans allow-scripts) : son propre bouton est masque, l'impression se fait d'ici.
+  $("#cadre").srcdoc = brut.replace("</head>", "<style>.barre{display:none!important}body{background:#fff!important}.feuille{box-shadow:none!important;margin:0 auto!important}</style></head>");
+  $("#apercu").classList.add("ouvert");
 }
 $("#ap-fermer").onclick = () => $("#apercu").classList.remove("ouvert");
-$("#ap-imprimer").onclick = () => { const fr = $("#cadre"); fr.contentWindow.focus(); fr.contentWindow.print(); };
+$("#ap-imprimer").onclick = () => { const fr = $("#cadre"); try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { dire("Impression indisponible : utilisez Télécharger puis ouvrez le fichier.", true); } };
+function telecharger(contenu, nom, type) {
+  const url = URL.createObjectURL(new Blob([contenu], { type })), a = document.createElement("a");
+  a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const nomFichier = () => documentOuvert.titre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "document";
+$("#ap-word").onclick = () => {
+  // Fichier .doc : du HTML que Word ouvre et permet de modifier, mise en page A4 conservee.
+  const h = documentOuvert.html.replace("<html", '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"').replace("</head>", "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--></head>")
+    .replace(/<div class="barre">.*?<\/div>/s, "");
+  telecharger("\ufeff" + h, nomFichier() + ".doc", "application/msword");
+};
+$("#ap-html").onclick = () => telecharger(documentOuvert.html.replace(/<div class="barre">.*?<\/div>/s, ""), nomFichier() + ".html", "text/html");
 
 const VUES = {
   async accueil() {

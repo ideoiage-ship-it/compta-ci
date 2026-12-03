@@ -117,8 +117,20 @@ export function installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, re
   });
   // --- Plateforme du responsable RH : accueil, documents du personnel, equipe -------------------------------------------
   const accueilCompta = VUES.accueil;
-  const DOCS_RH = [["contrat_de_travail", "Contrat de travail", "sal"], ["attestation_de_travail", "Attestation de travail", "sal"], ["attestation_de_salaire", "Attestation de salaire", "sal"],
-    ["bulletin", "Bulletin de paie", "salmois"], ["livre_de_paie", "Livre de paie", "mois"], ["etat_cnps", "État CNPS du mois", "mois"], ["etat_its", "État ITS du mois", "mois"]];
+  // [code, libelle, champs, etiquettes] ; champs : sal (salarie), mois, debut, fin, date (jour), texte (saisie libre)
+  const GROUPES_RH = [
+    ["Embauche et contrats", [["contrat_de_travail", "Contrat de travail", "sal"], ["lettre_d_embauche", "Lettre d'embauche", "sal"],
+      ["avenant_au_contrat", "Avenant au contrat", "sal texte date", { texte: "Objet de la modification (poste, salaire, horaires)", date: "Date d'effet" }]]],
+    ["Attestations", [["attestation_de_travail", "Attestation de travail", "sal"], ["attestation_d_emploi", "Attestation d'emploi", "sal"], ["attestation_de_salaire", "Attestation de salaire", "sal"]]],
+    ["Congés", [["demande_de_conge", "Demande de congé (à remplir)", "sal"], ["decision_de_conge", "Décision de congé", "sal debut fin", { debut: "Premier jour de congé", fin: "Dernier jour de congé" }]]],
+    ["Discipline et départ", [["lettre_d_avertissement", "Lettre d'avertissement", "sal texte date", { texte: "Motif", date: "Date des faits" }],
+      ["convocation_a_entretien", "Convocation à un entretien", "sal texte date", { texte: "Objet de l'entretien", date: "Date de l'entretien" }],
+      ["accuse_de_demission", "Accusé de réception de démission", "sal date", { date: "Date de départ" }],
+      ["certificat_de_travail", "Certificat de travail", "sal date", { date: "Date de sortie" }],
+      ["solde_de_tout_compte", "Reçu pour solde de tout compte", "sal date", { date: "Date de sortie" }]]],
+    ["Paie", [["bulletin", "Bulletin de paie", "sal mois"], ["livre_de_paie", "Livre de paie", "mois"], ["etat_cnps", "État CNPS du mois", "mois"], ["etat_its", "État ITS du mois", "mois"]]],
+    ["Registre", [["registre_du_personnel", "Registre du personnel", "date", { date: "Situation au" }]]]];
+  const DOCS_RH = GROUPES_RH.flatMap(g => g[1]);
   Object.assign(VUES, {
     async accueil() {
       if (etat.profil !== "rh") return accueilCompta();
@@ -140,21 +152,37 @@ export function installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, re
 
     async docsrh() {
       const mon = etat.nav;
-      const salaries = (await api(`${base()}/rh/salaries?au=${auj()}`)).filter(s => s.present);
-      rendre(mon, entete("Documents RH", "Contrats, attestations, bulletins et états du personnel, à imprimer ou à enregistrer en PDF.") +
+      const salaries = await api(`${base()}/rh/salaries?au=${auj()}`);
+      const champ = (id, lib, saisie) => `<label class="champ" id="${id}-c">${lib}${saisie}</label>`;
+      rendre(mon, entete("Documents RH", "Contrats, attestations, courriers du personnel, paie et registre : aperçu, impression, PDF ou fichier Word.") +
         `<div class="carte"><div class="formulaire">
-          <label class="champ">Document<select id="dr-doc">${DOCS_RH.map(d => `<option value="${d[0]}" data-t="${d[2]}">${esc(d[1])}</option>`).join("")}</select></label>
-          <label class="champ" id="dr-s">Salarié<select id="dr-mat">${salaries.map(s => `<option value="${esc(s.matricule)}">${esc(s.matricule)} ${esc(s.nom)}</option>`).join("")}</select></label>
-          <label class="champ" id="dr-m">Mois<input id="dr-mois" type="month" value="${moisCourant()}"></label>
+          <label class="champ">Document<select id="dr-doc">${GROUPES_RH.map(g => `<optgroup label="${esc(g[0])}">${g[1].map(d => `<option value="${d[0]}">${esc(d[1])}</option>`).join("")}</optgroup>`).join("")}</select></label>
+          ${champ("dr-s", "Salarié", `<select id="dr-mat">${salaries.map(s => `<option value="${esc(s.matricule)}">${esc(s.matricule)} ${esc(s.nom)}${s.present ? "" : " (sorti)"}</option>`).join("")}</select>`)}
+          ${champ("dr-m", "Mois", `<input id="dr-mois" type="month" value="${moisCourant()}">`)}
+          ${champ("dr-d1", "Du", `<input id="dr-debut" type="date" value="${auj()}">`)}
+          ${champ("dr-d2", "Au", `<input id="dr-fin" type="date" value="${auj()}">`)}
+          ${champ("dr-dt", "Date", `<input id="dr-date" type="date" value="${auj()}">`)}
+          ${champ("dr-tx", "Texte", `<input id="dr-texte" maxlength="300" autocomplete="off">`)}
           <div style="align-self:end"><button class="bouton" id="dr-ok" type="button">Aperçu</button></div></div>
-          ${salaries.length ? "" : vide("Ajoutez d'abord un salarié dans la rubrique Salariés.")}</div>`);
-      const ajuster = () => { const t = $("#dr-doc").selectedOptions[0].dataset.t; $("#dr-s").hidden = t === "mois"; $("#dr-m").hidden = t === "sal"; };
+          ${salaries.length ? "" : '<p class="aide">Ajoutez d\'abord un salarié dans la rubrique Salariés : la plupart des documents sont établis à son nom.</p>'}</div>`);
+      const doc = () => DOCS_RH.find(d => d[0] === $("#dr-doc").value);
+      const ajuster = () => {
+        const [, , champs, lib = {}] = doc(), c = champs.split(" ");
+        $("#dr-s-c").hidden = !c.includes("sal"); $("#dr-m-c").hidden = !c.includes("mois"); $("#dr-d1-c").hidden = !c.includes("debut"); $("#dr-d2-c").hidden = !c.includes("fin");
+        $("#dr-dt-c").hidden = !c.includes("date"); $("#dr-tx-c").hidden = !c.includes("texte");
+        const nom = (id, texte) => { const l = $(`#${id}-c`); l.firstChild.textContent = texte; };
+        nom("dr-d1", lib.debut || "Du"); nom("dr-d2", lib.fin || "Au"); nom("dr-dt", lib.date || "Date"); nom("dr-tx", lib.texte || "Texte");
+      };
       $("#dr-doc").onchange = ajuster; ajuster();
       $("#dr-ok").onclick = async ev => {
-        const o = $("#dr-doc").selectedOptions[0], t = o.dataset.t, extra = {};
-        if (t !== "mois") { if (!$("#dr-mat").value) return dire("Choisissez un salarié.", true); extra.matricule = $("#dr-mat").value; }
-        if (t !== "sal") extra.mois = `${$("#dr-mois").value}-01`;
-        try { await chargement(ev.target, () => apercu(o.value, extra)); } catch (e) { dire(e.message, true); }
+        const [code, , champs] = doc(), c = champs.split(" "), extra = {};
+        if (c.includes("sal")) { if (!$("#dr-mat").value) return dire("Choisissez un salarié.", true); extra.matricule = $("#dr-mat").value; }
+        if (c.includes("mois")) extra.mois = `${$("#dr-mois").value}-01`;
+        if (c.includes("debut")) extra.debut = $("#dr-debut").value;
+        if (c.includes("fin")) extra.fin = $("#dr-fin").value;
+        if (c.includes("date")) extra.au = $("#dr-date").value;
+        if (c.includes("texte")) { if (!$("#dr-texte").value.trim()) return dire("Renseignez : " + $("#dr-tx-c").firstChild.textContent.toLowerCase() + ".", true); extra.reference = $("#dr-texte").value.trim(); }
+        try { await chargement(ev.target, () => apercu(code, extra)); } catch (e) { dire(e.message, true); }
       };
     },
 

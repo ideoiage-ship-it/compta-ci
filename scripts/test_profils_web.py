@@ -40,8 +40,33 @@ with sync_playwright() as p:
     txt = rh.inner_text("#vue")
     ok("Règlements" not in txt and "Contrôle paie" not in txt, "pas de reglements ni de controle comptable pour la RH")
     rh.click("#menu a[data-vue=docsrh]"); rh.wait_for_selector("#dr-ok")
+    codes = rh.eval_on_selector_all("#dr-doc option", "els => els.map(e => e.value)")
+    ok(len(codes) >= 18, "documents RH proposes", str(len(codes)))
+    echecs = []
+    for code in codes:
+        rh.select_option("#dr-doc", code)
+        for ident, valeur in (("#dr-texte", "retards repetes"), ("#dr-date", "2026-06-30"), ("#dr-debut", "2026-07-01"), ("#dr-fin", "2026-07-15")):
+            if rh.is_visible(ident): rh.fill(ident, valeur)
+        rh.click("#dr-ok")
+        try:
+            rh.wait_for_selector("#apercu.ouvert", timeout=8000)
+            titre = rh.frame_locator("#cadre").locator("h1").inner_text(timeout=4000)
+            if not titre.strip(): echecs.append(code + " : titre vide")
+        except Exception as e:
+            echecs.append(f"{code} : {str(e)[:60]}")
+        rh.click("#ap-fermer"); rh.wait_for_selector("#apercu:not(.ouvert)", state="attached"); time.sleep(0.25)
+    ok(not echecs, "chaque document RH s'ouvre avec son titre", str(echecs))
     rh.select_option("#dr-doc", "attestation_de_travail"); rh.click("#dr-ok"); rh.wait_for_selector("#apercu.ouvert", timeout=15000)
-    ok(True, "documents RH : attestation ouverte"); rh.click("#ap-fermer"); rh.wait_for_selector("#apercu:not(.ouvert)", state="attached"); time.sleep(0.4)
+    rh.evaluate("window.__imprime = 0; document.querySelector('#cadre').contentWindow.print = () => { window.__imprime += 1; }; 0")
+    rh.click("#ap-imprimer")
+    ok(rh.evaluate("window.__imprime") == 1, "le bouton Imprimer lance l'impression du document")
+    with rh.expect_download() as d: rh.click("#ap-word")
+    ok(d.value.suggested_filename.endswith(".doc") and "Attestation" in d.value.suggested_filename, "telechargement Word", d.value.suggested_filename)
+    contenu = open(d.value.path(), encoding="utf-8-sig").read()
+    ok("Societe Profils SARL" in contenu and "urn:schemas-microsoft-com:office:word" in contenu and "window.print" not in contenu, "fichier Word complet, sans bouton d'impression")
+    with rh.expect_download() as d2: rh.click("#ap-html")
+    ok(d2.value.suggested_filename.endswith(".html"), "telechargement de la page", d2.value.suggested_filename)
+    rh.click("#ap-fermer"); rh.wait_for_selector("#apercu:not(.ouvert)", state="attached"); time.sleep(0.4)
     # --- Invitation du comptable
     rh.click("#menu a[data-vue=equipe]")
     try: rh.wait_for_selector("#inv", timeout=8000)

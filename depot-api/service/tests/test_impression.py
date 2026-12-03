@@ -62,6 +62,17 @@ def test_tout_document_est_une_page_autonome_et_propre(demo):
         "attestation_de_travail": impression.imprimer_attestation_de_travail(conn, org, "M001", EDITE),
         "attestation_de_salaire": impression.imprimer_attestation_de_salaire(conn, org, "M001", edite_le=EDITE),
         "contrat_de_travail": impression.imprimer_contrat_de_travail(conn, org, "M002", EDITE),
+        "certificat_de_travail": impression.imprimer_certificat_de_travail(conn, org, "M001", date(2026, 3, 31), EDITE),
+        "attestation_d_emploi": impression.imprimer_attestation_d_emploi(conn, org, "M001", EDITE),
+        "lettre_d_embauche": impression.imprimer_lettre_d_embauche(conn, org, "M002", EDITE),
+        "avenant_au_contrat": impression.imprimer_avenant_au_contrat(conn, org, "M001", "Nouveau salaire de base de 450 000 F CFA", date(2026, 5, 1), EDITE),
+        "decision_de_conge": impression.imprimer_decision_de_conge(conn, org, "M001", date(2026, 7, 1), date(2026, 7, 15), EDITE),
+        "demande_de_conge": impression.imprimer_demande_de_conge(conn, org, "M001", EDITE),
+        "lettre_d_avertissement": impression.imprimer_lettre_d_avertissement(conn, org, "M001", "retards répétés <sans motif>", date(2026, 3, 20), EDITE),
+        "convocation_a_entretien": impression.imprimer_convocation_a_entretien(conn, org, "M001", "point sur les retards", date(2026, 4, 10), EDITE),
+        "accuse_de_demission": impression.imprimer_accuse_de_demission(conn, org, "M001", date(2026, 6, 30), EDITE),
+        "solde_de_tout_compte": impression.imprimer_solde_de_tout_compte(conn, org, "M001", date(2026, 6, 30), EDITE),
+        "registre_du_personnel": impression.imprimer_registre_du_personnel(conn, org, date(2026, 3, 31), EDITE),
     })
     assert set(documents) == set(impression.DOCUMENTS)
     for nom, html in documents.items():
@@ -165,6 +176,15 @@ def test_recu_fiche_de_stock_attestations_et_contrat(demo):
     assert "depuis le 02/01/2026 en qualité de Responsable de magasin" in travail and "numéro 190001" in travail
     salaire = texte(impression.imprimer_attestation_de_salaire(conn, org, "M001", edite_le=EDITE))
     assert salaire.count("328 450") == 4 and "trois cent vingt-huit mille quatre cent cinquante francs CFA" in salaire
+    conge = texte(impression.imprimer_decision_de_conge(conn, org, "M001", date(2026, 7, 1), date(2026, 7, 15), EDITE))
+    assert "soit 15 jours calendaires" in conge and "reprendrez votre poste le 16/07/2026" in conge
+    avert = impression.imprimer_lettre_d_avertissement(conn, org, "M001", "retards <b>", date(2026, 3, 20), EDITE)
+    assert "retards &lt;b&gt;" in avert and "<b>" not in avert.split("</style>")[1]
+    assert "Certificat de travail" in texte(impression.imprimer_certificat_de_travail(conn, org, "M001", date(2026, 3, 31), EDITE))
+    with pytest.raises(ValueError, match="date de sortie"):
+        impression.imprimer_certificat_de_travail(conn, org, "M001", None, EDITE)
+    registre = texte(impression.imprimer_registre_du_personnel(conn, org, date(2026, 3, 31), EDITE))
+    assert "M001" in registre and "En poste" in registre
     contrat_html = impression.imprimer_contrat_de_travail(conn, org, "M002", EDITE)
     contrat = texte(contrat_html)
     assert "Contrat de travail à durée déterminée" in contrat and "Il prend fin le 31/12/2026" in contrat and "ne comporte pas de période d'essai" in contrat

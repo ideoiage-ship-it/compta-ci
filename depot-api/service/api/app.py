@@ -310,7 +310,7 @@ def notes_annexes(au: date, org: str = Depends(org_accessible), conn=Depends(con
 @app.get("/v1/entreprises/{org}/documents/{document}", response_class=HTMLResponse)
 def document_imprimable(document: str, org: str = Depends(org_accessible), conn=Depends(connexion),
                         debut: date | None = None, fin: date | None = None, au: date | None = None, mois: date | None = None,
-                        matricule: str | None = Query(default=None, max_length=40), reference: str | None = Query(default=None, max_length=80)):
+                        matricule: str | None = Query(default=None, max_length=40), reference: str | None = Query(default=None, max_length=400)):
     """Apercu avant impression d'un document. Les parametres utiles dependent du document demande."""
     def requis(**valeurs):
         manquants = [n for n, v in valeurs.items() if v is None]
@@ -342,6 +342,17 @@ def document_imprimable(document: str, org: str = Depends(org_accessible), conn=
         "attestation_de_travail": lambda: i.imprimer_attestation_de_travail(conn, org, *requis(matricule=matricule)),
         "attestation_de_salaire": lambda: i.imprimer_attestation_de_salaire(conn, org, *requis(matricule=matricule)),
         "contrat_de_travail": lambda: i.imprimer_contrat_de_travail(conn, org, *requis(matricule=matricule)),
+        "certificat_de_travail": lambda: i.imprimer_certificat_de_travail(conn, org, *requis(matricule=matricule), sortie=au),
+        "attestation_d_emploi": lambda: i.imprimer_attestation_d_emploi(conn, org, *requis(matricule=matricule)),
+        "lettre_d_embauche": lambda: i.imprimer_lettre_d_embauche(conn, org, *requis(matricule=matricule)),
+        "avenant_au_contrat": lambda: i.imprimer_avenant_au_contrat(conn, org, *requis(matricule=matricule, reference=reference, au=au)),
+        "decision_de_conge": lambda: i.imprimer_decision_de_conge(conn, org, *requis(matricule=matricule, debut=debut, fin=fin)),
+        "demande_de_conge": lambda: i.imprimer_demande_de_conge(conn, org, *requis(matricule=matricule)),
+        "lettre_d_avertissement": lambda: i.imprimer_lettre_d_avertissement(conn, org, *requis(matricule=matricule, reference=reference, au=au)),
+        "convocation_a_entretien": lambda: i.imprimer_convocation_a_entretien(conn, org, *requis(matricule=matricule, reference=reference, au=au)),
+        "accuse_de_demission": lambda: i.imprimer_accuse_de_demission(conn, org, *requis(matricule=matricule, au=au)),
+        "solde_de_tout_compte": lambda: i.imprimer_solde_de_tout_compte(conn, org, *requis(matricule=matricule, au=au)),
+        "registre_du_personnel": lambda: i.imprimer_registre_du_personnel(conn, org, *requis(au=au)),
     }
     if document not in fabriques:
         raise HTTPException(404, "Document inconnu")

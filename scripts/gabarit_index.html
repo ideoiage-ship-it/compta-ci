@@ -121,8 +121,8 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
 </div>
 <div id="toasts" aria-live="polite"></div>
 <div id="apercu" role="dialog" aria-label="Aperçu du document">
-  <div class="outils"><button id="ap-imprimer" type="button">Imprimer ou enregistrer en PDF</button><button class="second" id="ap-fermer" type="button">Fermer</button></div>
-  <iframe id="cadre" title="Document" sandbox="allow-modals allow-scripts"></iframe>
+  <div class="outils"><button id="ap-imprimer" type="button">Imprimer ou PDF</button><button class="second" id="ap-word" type="button">Télécharger Word</button><button class="second" id="ap-html" type="button">Télécharger la page</button><button class="second" id="ap-fermer" type="button">Fermer</button></div>
+  <iframe id="cadre" title="Document" sandbox="allow-same-origin allow-modals"></iframe>
 </div>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>

@@ -587,6 +587,164 @@ def imprimer_contrat_de_travail(conn, org: str, matricule: str, edite_le: date |
     return _page(conn, org, titres[type_], f"Matricule {sal['matricule']}", corps, jour)
 
 
+def _duree_jours(debut: date, fin: date) -> int:
+    return (fin - debut).days + 1
+
+
+def _lettre(conn, org: str, titre: str, sal: dict, jour: date, paragraphes: list[str], signature: str = "employeur", destinataire: bool = True) -> str:
+    """Lettre ou attestation a en-tete de la societe : paragraphes deja echappes, signature de l'employeur et, au besoin, du salarie."""
+    soc = _societe(conn, org)
+    nom, qualite = _signataire(soc)
+    a = f'<p><strong>À l\'attention de {escape(sal["nom"])}</strong><br>Matricule {escape(sal["matricule"])}{" · " + escape(sal["emploi"]) if sal["emploi"] else ""}</p>' if destinataire else ""
+    blocs = '<div class="signatures"><div>Fait le ' + _jour(jour) + "<br>" + escape(nom) + ", " + escape(qualite) + "</div>" \
+        + ('<div>Le salarié, précédé de la mention « reçu le » et de la date</div>' if signature == "double" else "<div></div>") + "</div>"
+    corps = '<div class="lettre">' + a + "".join(f"<p>{x}</p>" for x in paragraphes) + "</div>" + blocs
+    return _page(conn, org, titre, f"Matricule {sal['matricule']}", corps, jour)
+
+
+def imprimer_certificat_de_travail(conn, org: str, matricule: str, sortie: date | None = None, edite_le: date | None = None) -> str:
+    """Certificat de travail remis a la fin du contrat : dates, emploi et liberte de tout engagement."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    fin = sortie or sal["date_sortie"]
+    if fin is None:
+        raise ValueError("Indiquez la date de sortie du salarié")
+    nom, qualite = _signataire(soc)
+    emploi = f" en qualité de {escape(sal['emploi'])}" if sal["emploi"] else ""
+    return _lettre(conn, org, "Certificat de travail", sal, jour, [
+        f"Je soussigné(e), {escape(nom)}, {escape(qualite)} de la société {escape(soc['raison_sociale'])}, certifie que <strong>{escape(sal['nom'])}</strong>, "
+        f"matricule {escape(sal['matricule'])}, a été employé(e) dans notre société du {_jour(sal['date_embauche'])} au {_jour(fin)}{emploi}.",
+        "L'intéressé(e) nous quitte libre de tout engagement.",
+        "Le présent certificat est délivré pour servir et valoir ce que de droit."], destinataire=False)
+
+
+def imprimer_attestation_d_emploi(conn, org: str, matricule: str, edite_le: date | None = None) -> str:
+    """Attestation d'emploi et de rémunération (banque, ambassade, bailleur), sans exiger de bulletin comptabilise."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    nom, qualite = _signataire(soc)
+    contrat = conn.execute("select type::text from contrats where salarie_id = %s order by date_debut desc limit 1", (sal["id"],)).fetchone()
+    types = {"cdi": "contrat à durée indéterminée", "cdd": "contrat à durée déterminée", "stage": "convention de stage", "journalier": "contrat journalier"}
+    lien = f" dans le cadre d'un {types[contrat[0]]}" if contrat else ""
+    transport = f", auquel s'ajoute une indemnité de transport de {_fcfa(sal['indemnite_transport'])} F CFA" if sal["indemnite_transport"] else ""
+    return _lettre(conn, org, "Attestation d'emploi", sal, jour, [
+        f"Je soussigné(e), {escape(nom)}, {escape(qualite)} de la société {escape(soc['raison_sociale'])}, atteste que <strong>{escape(sal['nom'])}</strong>, "
+        f"matricule {escape(sal['matricule'])}, est employé(e) dans notre société depuis le {_jour(sal['date_embauche'])}"
+        f"{' en qualité de ' + escape(sal['emploi']) if sal['emploi'] else ''}{lien}.",
+        f"Son salaire mensuel brut de base est de {_fcfa(sal['salaire_base'])} F CFA ({escape(_somme_en_lettres(sal['salaire_base']))}){transport}.",
+        "La présente attestation est délivrée à l'intéressé(e) à sa demande, pour servir et valoir ce que de droit."], destinataire=False)
+
+
+def imprimer_lettre_d_embauche(conn, org: str, matricule: str, edite_le: date | None = None) -> str:
+    """Lettre d'engagement : poste, date de prise de fonction, rémunération et période d'essai."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    c = conn.execute("select type::text, date_debut, date_fin, fin_periode_essai from contrats where salarie_id = %s order by date_debut desc limit 1", (sal["id"],)).fetchone()
+    debut = c[1] if c else sal["date_embauche"]
+    types = {"cdi": "à durée indéterminée", "cdd": "à durée déterminée", "stage": "de stage", "journalier": "journalier"}
+    p = [f"Nous avons le plaisir de vous confirmer votre engagement au sein de {escape(soc['raison_sociale'])}, à compter du {_jour(debut)}"
+         f"{' en qualité de ' + escape(sal['emploi']) if sal['emploi'] else ''}"
+         f"{', dans le cadre d' + chr(39) + 'un contrat ' + types[c[0]] if c else ''}."]
+    if c and c[2]:
+        p.append(f"Le contrat prend fin le {_jour(c[2])}.")
+    if c and c[3]:
+        p.append(f"Une période d'essai court jusqu'au {_jour(c[3])}.")
+    p.append(f"Votre salaire mensuel brut de base est fixé à {_fcfa(sal['salaire_base'])} F CFA ({escape(_somme_en_lettres(sal['salaire_base']))})"
+             f"{', auquel s' + chr(39) + 'ajoute une indemnité de transport de ' + _fcfa(sal['indemnite_transport']) + ' F CFA' if sal['indemnite_transport'] else ''}.")
+    p += ["Votre contrat de travail vous sera remis pour signature. Merci de vous présenter le jour de la prise de fonction muni(e) de votre pièce d'identité, de votre numéro CNPS s'il existe et d'un extrait d'acte de naissance.",
+          "Nous vous souhaitons la bienvenue dans l'entreprise."]
+    return _lettre(conn, org, "Lettre d'embauche", sal, jour, p, signature="double")
+
+
+def imprimer_avenant_au_contrat(conn, org: str, matricule: str, objet: str, effet: date, edite_le: date | None = None) -> str:
+    """Avenant constatant une modification (poste, salaire, horaires) : le texte de l'objet est saisi par l'utilisateur."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    nom, qualite = _signataire(soc)
+    return _lettre(conn, org, "Avenant au contrat de travail", sal, jour, [
+        f"Entre {escape(soc['raison_sociale'])}, représentée par {escape(nom)}, {escape(qualite)}, et <strong>{escape(sal['nom'])}</strong>, matricule {escape(sal['matricule'])}, "
+        f"engagé(e) depuis le {_jour(sal['date_embauche'])}{' en qualité de ' + escape(sal['emploi']) if sal['emploi'] else ''}, il est convenu ce qui suit.",
+        f"<strong>Objet de l'avenant.</strong> {escape(objet)}",
+        f"Cette modification prend effet le {_jour(effet)}. Toutes les autres clauses du contrat de travail demeurent inchangées.",
+        "Fait en deux exemplaires, dont un remis au salarié."], signature="double", destinataire=False)
+
+
+def imprimer_decision_de_conge(conn, org: str, matricule: str, debut: date, fin: date, edite_le: date | None = None) -> str:
+    """Titre de congé : période accordée, durée en jours calendaires et date de reprise."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    if fin < debut:
+        raise ValueError("La fin du congé précède son début")
+    jours = _duree_jours(debut, fin)
+    reprise = fin + timedelta(days=1)
+    return _lettre(conn, org, "Décision de congé", sal, jour, [
+        f"Nous vous informons que votre demande de congé est acceptée pour la période du <strong>{_jour(debut)}</strong> au <strong>{_jour(fin)}</strong> inclus, "
+        f"soit {jours} jour{'s' if jours > 1 else ''} calendaire{'s' if jours > 1 else ''}.",
+        f"Vous reprendrez votre poste le {_jour(reprise)}.",
+        "Nous vous souhaitons un bon repos."], signature="double")
+
+
+def imprimer_demande_de_conge(conn, org: str, matricule: str, edite_le: date | None = None) -> str:
+    """Formulaire de demande de congé à remplir à la main, déjà identifié au nom du salarié."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    trait = '<span style="display:inline-block;border-bottom:1px dotted #14181f;min-width:150px">&nbsp;</span>'
+    corps = (f'<div class="lettre"><p><strong>Demandeur :</strong> {escape(sal["nom"])} · matricule {escape(sal["matricule"])}'
+             f'{" · " + escape(sal["emploi"]) if sal["emploi"] else ""}</p>'
+             f"<p>Type de congé : &#9744; Congé payé &nbsp; &#9744; Congé sans solde &nbsp; &#9744; Maladie &nbsp; &#9744; Maternité &nbsp; &#9744; Autre {trait}</p>"
+             f"<p>Du {trait} au {trait} inclus, soit {trait} jours.</p>"
+             f"<p>Date de reprise prévue : {trait}</p><p>Motif ou observations : {trait}{trait}{trait}</p>"
+             f"<p>Fait à {trait}, le {trait}</p></div>"
+             '<div class="signatures"><div>Signature du salarié</div><div>Avis et signature du responsable<br>&#9744; Accordé &nbsp; &#9744; Refusé</div></div>')
+    return _page(conn, org, "Demande de congé", f"Matricule {sal['matricule']}", corps, jour)
+
+
+def imprimer_lettre_d_avertissement(conn, org: str, matricule: str, motif: str, faits: date, edite_le: date | None = None) -> str:
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    return _lettre(conn, org, "Lettre d'avertissement", sal, jour, [
+        f"Nous avons constaté, le {_jour(faits)}, les faits suivants : {escape(motif)}.",
+        "Ces faits constituent un manquement à vos obligations professionnelles. Nous vous adressons un avertissement et vous demandons de veiller à ce qu'ils ne se reproduisent pas.",
+        "En cas de nouveau manquement, nous serons amenés à envisager une sanction plus sévère.",
+        "Vous pouvez nous présenter vos observations par écrit."], signature="double")
+
+
+def imprimer_convocation_a_entretien(conn, org: str, matricule: str, motif: str, rendez_vous: date, edite_le: date | None = None) -> str:
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    return _lettre(conn, org, "Convocation à un entretien", sal, jour, [
+        f"Nous vous prions de bien vouloir vous présenter à un entretien le <strong>{_jour(rendez_vous)}</strong>, au siège de la société"
+        f"{' (' + escape(soc['adresse']) + ')' if soc['adresse'] else ''}.",
+        f"Objet de l'entretien : {escape(motif)}.",
+        "Vous pouvez vous faire assister par une personne de votre choix appartenant à l'entreprise.",
+        "Merci de confirmer votre présence."], signature="double")
+
+
+def imprimer_accuse_de_demission(conn, org: str, matricule: str, depart: date, edite_le: date | None = None) -> str:
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    return _lettre(conn, org, "Accusé de réception de démission", sal, jour, [
+        f"Nous accusons réception de votre lettre de démission du poste{' de ' + escape(sal['emploi']) if sal['emploi'] else ''} que vous occupez depuis le {_jour(sal['date_embauche'])}.",
+        f"Votre départ de l'entreprise est fixé au {_jour(depart)}, sous réserve du préavis applicable.",
+        "Votre certificat de travail et votre solde de tout compte vous seront remis à cette date."], signature="double")
+
+
+def imprimer_solde_de_tout_compte(conn, org: str, matricule: str, sortie: date, edite_le: date | None = None) -> str:
+    """Reçu pour solde de tout compte : salaire de base de référence et lignes à compléter selon la situation du salarié."""
+    soc, sal, jour = _societe(conn, org), _salarie(conn, org, matricule), edite_le or date.today()
+    vide = '<span style="display:inline-block;border-bottom:1px dotted #14181f;min-width:120px">&nbsp;</span>'
+    lignes = [("", [x, vide]) for x in ("Salaire du dernier mois travaillé", "Indemnité compensatrice de congés payés", "Indemnité de préavis", "Indemnité de licenciement ou de départ", "Autres sommes")]
+    lignes.append(("total", ["Total net remis", vide]))
+    corps = f'<div class="lettre"><p>Salarié : <strong>{escape(sal["nom"])}</strong>, matricule {escape(sal["matricule"])}, employé(e) du {_jour(sal["date_embauche"])} au {_jour(sortie)}. ' \
+            f'Salaire mensuel brut de base de référence : {_fcfa(sal["salaire_base"])} F CFA.</p></div>' \
+        + _tableau([("Éléments", ""), ("Montant (F CFA)", "n")], lignes) \
+        + f'<div class="lettre"><p>Je soussigné(e) {escape(sal["nom"])}, reconnais avoir reçu de la société {escape(soc["raison_sociale"])} la somme indiquée ci-dessus, pour solde de tout compte.</p></div>' \
+        + '<div class="signatures"><div>L\'employeur</div><div>Le salarié, précédé de la mention « pour solde de tout compte »</div></div>'
+    return _page(conn, org, "Reçu pour solde de tout compte", f"Matricule {sal['matricule']}", corps, jour)
+
+
+def imprimer_registre_du_personnel(conn, org: str, au: date, edite_le: date | None = None) -> str:
+    """Registre du personnel : tous les salariés à la date donnée, entrés, sortis et en poste."""
+    jour = edite_le or date.today()
+    lignes = conn.execute("select matricule, nom, emploi, numero_cnps, date_embauche, date_sortie from salaries where organisation_id = %s and date_embauche <= %s order by matricule",
+                          (org, au)).fetchall()
+    cellules = [("", [escape(m), escape(n), escape(e or ""), escape(c or ""), _jour(d), _jour(s) if s and s <= au else "En poste"]) for m, n, e, c, d, s in lignes]
+    corps = _tableau([("Matricule", ""), ("Nom", ""), ("Emploi", ""), ("N° CNPS", ""), ("Embauche", ""), ("Sortie", "")], cellules) if cellules \
+        else '<p class="note">Aucun salarié enregistré à cette date.</p>'
+    return _page(conn, org, "Registre du personnel", f"Situation au {_jour(au)}", corps, jour)
+
+
 DOCUMENTS = {
     "etats_financiers": imprimer_etats_financiers, "bilan": imprimer_bilan, "compte_de_resultat": imprimer_compte_de_resultat,
     "tableau_des_flux": imprimer_tableau_des_flux, "balance": imprimer_balance, "grand_livre": imprimer_grand_livre, "journal": imprimer_journal,
@@ -595,4 +753,8 @@ DOCUMENTS = {
     "feuille_d_inventaire": imprimer_feuille_d_inventaire, "lettre_de_confirmation": imprimer_lettre_de_confirmation, "balance_agee": imprimer_balance_agee,
     "recu": imprimer_recu, "fiche_de_stock": imprimer_fiche_de_stock, "attestation_de_travail": imprimer_attestation_de_travail,
     "attestation_de_salaire": imprimer_attestation_de_salaire, "contrat_de_travail": imprimer_contrat_de_travail,
+    "certificat_de_travail": imprimer_certificat_de_travail, "attestation_d_emploi": imprimer_attestation_d_emploi, "lettre_d_embauche": imprimer_lettre_d_embauche,
+    "avenant_au_contrat": imprimer_avenant_au_contrat, "decision_de_conge": imprimer_decision_de_conge, "demande_de_conge": imprimer_demande_de_conge,
+    "lettre_d_avertissement": imprimer_lettre_d_avertissement, "convocation_a_entretien": imprimer_convocation_a_entretien,
+    "accuse_de_demission": imprimer_accuse_de_demission, "solde_de_tout_compte": imprimer_solde_de_tout_compte, "registre_du_personnel": imprimer_registre_du_personnel,
 }

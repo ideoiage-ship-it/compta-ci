@@ -1,7 +1,7 @@
 ; Installateur Windows de Compta-CI (genere a partir du dossier dist/win-unpacked).
 Unicode true
 !define NOM "Compta-CI"
-!define VERSION "2.2.1"
+!define VERSION "2.2.2"
 !define EXE "Compta-CI.exe"
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\Compta-CI"
 
@@ -14,7 +14,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 BrandingText "${NOM} ${VERSION}"
 
-VIProductVersion "2.2.1.0"
+VIProductVersion "2.2.2.0"
 VIAddVersionKey /LANG=1036 "ProductName" "${NOM}"
 VIAddVersionKey /LANG=1036 "FileDescription" "Installation de ${NOM}"
 VIAddVersionKey /LANG=1036 "FileVersion" "${VERSION}"
