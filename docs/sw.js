@@ -20,7 +20,8 @@ const memeOrigine = url => url.origin === self.location.origin;
 // Reseau d'abord (le code a jour passe toujours), cache en secours si hors connexion.
 async function reseauPuisCache(req, secours) {
   try {
-    const rep = await fetch(req);
+    // "no-cache" force la verification aupres du serveur : GitHub Pages garde 10 minutes en cache HTTP, ce qui retarderait les mises a jour.
+    const rep = await fetch(req.url, { cache: "no-cache", credentials: "same-origin" });
     if (rep && rep.ok) { const c = await caches.open(VERSION); c.put(req, rep.clone()); }
     return rep;
   } catch (e) {
