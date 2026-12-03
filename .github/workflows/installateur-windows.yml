@@ -21,6 +21,7 @@ jobs:
       - name: Assembler le moteur (Python, PostgreSQL, service, web)
         run: |
           pip install packaging zstandard
+          Copy-Item -Recurse depot-api/service service
           python scripts/assembler_moteur_windows.py bureau/build/moteur
       - name: Application bureau
         working-directory: bureau
