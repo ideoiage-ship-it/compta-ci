@@ -1,5 +1,5 @@
 # Construit l'installateur Windows a partir du code public, sur un serveur GitHub (build verifiable).
-# (relance apres correction de l assemblage)
+# (relance apres correction du dossier web)
 # Lancement : onglet Actions, "Installateur Windows", "Run workflow". La Release est publiee automatiquement.
 name: Installateur Windows
 on:
@@ -23,6 +23,7 @@ jobs:
         run: |
           pip install packaging zstandard
           Copy-Item -Recurse depot-api/service service
+          Copy-Item -Recurse docs web
           python scripts/assembler_moteur_windows.py bureau/build/moteur
       - name: Application bureau
         working-directory: bureau
