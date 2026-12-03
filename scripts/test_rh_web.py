@@ -54,6 +54,21 @@ with sync_playwright() as p:
     ok("Règlement enregistré" in pg.inner_text("#vue"), "reglement enregistre", pg.inner_text("#vue")[:200])
     ok(pg.locator(".rg").count() == 0 and "Payée" in pg.inner_text("#vue"), "plus rien a regler")
 
+    pg.locator(".bul").first.click(); pg.wait_for_function  # noqa
+    time.sleep(1.2)
+    html = pg.evaluate("document.querySelector('#cadre').srcdoc")
+    ok("Kouassi" in html and "ulletin" in html, "bouton Bulletin ouvre le bulletin du salarie")
+    pg.click("#ap-fermer"); pg.click("#p-cnps"); time.sleep(1.2)
+    html = pg.evaluate("document.querySelector('#cadre').srcdoc")
+    ok("CNPS" in html, "bouton Etat CNPS ouvre l'etat du mois"); pg.click("#ap-fermer")
+    pg.click("#p-its"); time.sleep(1.2)
+    ok("Impôts sur les salaires" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Etat ITS ouvre l'etat du mois"); pg.click("#ap-fermer")
+    pg.click("#menu a[data-vue=personnel]"); pg.wait_for_selector(".doc")
+    pg.locator(".doc[data-d=contrat_de_travail]").first.click(); time.sleep(1.2)
+    ok("ontrat" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Contrat ouvre le contrat"); pg.click("#ap-fermer")
+    pg.locator(".doc[data-d=attestation_de_travail]").first.click(); time.sleep(1.2)
+    ok("ttestation" in pg.evaluate("document.querySelector('#cadre').srcdoc"), "bouton Attestation de travail ouvre le document"); pg.click("#ap-fermer")
+
     pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#vue table", timeout=15000)
     pg.fill("#du", "2026-01-01"); pg.fill("#au", "2026-12-31"); pg.click("#ok"); time.sleep(1.5)
     texte = pg.inner_text("#vue")

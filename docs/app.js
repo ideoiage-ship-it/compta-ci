@@ -372,7 +372,7 @@ async function installer() {
   try { await invite.userChoice; } catch (e) { /* choix ignore */ }
   invite = null; majInstaller();
 }
-installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, $, $$ });
+installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ });
 $("#installer").onclick = installer;
 $("#installer-connexion").onclick = installer;
 const majReseau = () => { $("#hors-ligne").hidden = navigator.onLine; };

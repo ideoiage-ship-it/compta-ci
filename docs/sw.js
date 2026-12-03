@@ -1,6 +1,6 @@
 // Service worker de Compta-CI : coquille de l'application disponible hors connexion.
 // Les appels a l'API (Render) et a l'authentification (Supabase) ne passent jamais par le cache.
-const VERSION = "compta-ci-v3";
+const VERSION = "compta-ci-v4";
 const COQUILLE = [
   "./", "index.html", "app.js", "rh.js", "config.js", "manifest.webmanifest",
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-maskable-512.png",

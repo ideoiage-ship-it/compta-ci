@@ -1,5 +1,5 @@
 // Ressources humaines : personnel, paie, conges. Ces ecrans s'ajoutent aux vues de app.js et alimentent la comptabilite.
-export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, $, $$ }) {
+export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ }) {
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const moisCourant = () => auj().slice(0, 7);
   const choixMois = (id, valeur) => `<label class="champ">Mois<input id="${id}" type="month" value="${valeur}"></label>`;
@@ -15,7 +15,8 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
         `<div class="grille">${tuile("Effectif", synthese.effectif, "salariés")}${tuile("Masse salariale mensuelle", synthese.masse_salariale_mensuelle, "F CFA")}${tuile("Congés à traiter", synthese.conges_en_attente, "demandes")}${tuile("Alertes", synthese.alertes, "à voir")}</div>` +
         `<div class="carte"><h2>Mes salariés</h2>${tableau([["Matricule"], ["Nom"], ["Emploi"], ["Embauché le"], ["Contrat"], ["Salaire de base", 1], [""]],
           liste.map(s => [esc(s.matricule), esc(s.nom), esc(s.emploi || ""), esc(s.date_embauche), esc(s.contrat || "à saisir"), f(s.salaire_base),
-            s.present ? `<button class="bouton discret mod" data-m="${esc(s.matricule)}" data-sb="${s.salaire_base}" type="button">Modifier le salaire</button>` : `<span class="pastille attente">Sorti</span>`]), "Aucun salarié pour le moment.")}</div>` +
+            (s.present ? `<button class="bouton discret mod" data-m="${esc(s.matricule)}" data-sb="${s.salaire_base}" type="button">Modifier le salaire</button> ` : `<span class="pastille attente">Sorti</span> `) +
+              ["contrat_de_travail|Contrat", "attestation_de_travail|Attestation de travail", "attestation_de_salaire|Attestation de salaire"].map(d => `<button class="bouton discret doc" data-d="${d.split("|")[0]}" data-m="${esc(s.matricule)}" type="button">${d.split("|")[1]}</button>`).join(" ")]), "Aucun salarié pour le moment.")}</div>` +
         `<div class="carte"><h2>Nouveau salarié</h2><form id="sal"><div class="formulaire">
           <label class="champ">Matricule<input id="s-mat" required maxlength="40"></label><label class="champ">Nom et prénoms<input id="s-nom" required maxlength="200"></label>
           <label class="champ">Emploi<input id="s-emp" maxlength="120"></label><label class="champ">N° CNPS<input id="s-cnps" maxlength="40"></label>
@@ -37,8 +38,9 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
           await aller("personnel"); dire(`Salarié ${mat} enregistré.`);
         } catch (e) { dire(e.message, true); }
       };
+      $$(".doc").forEach(b => b.onclick = async () => { try { await apercu(b.dataset.d, { matricule: b.dataset.m }); } catch (e) { dire(e.message, true); } });
       $$(".mod").forEach(b => b.onclick = () => {
-        b.closest("td").innerHTML = `<form class="actions modf"><input class="m-sb" inputmode="numeric" value="${esc(b.dataset.sb)}" aria-label="Nouveau salaire de base" style="width:130px"><button class="bouton" type="submit">Valider</button></form>`;
+        b.parentElement.innerHTML = `<form class="actions modf"><input class="m-sb" inputmode="numeric" value="${esc(b.dataset.sb)}" aria-label="Nouveau salaire de base" style="width:130px"><button class="bouton" type="submit">Valider</button></form>`;
         const mat = b.dataset.m;
         $$(".modf").forEach(fm => fm.onsubmit = async ev => { ev.preventDefault();
           try { await api(`${base()}/rh/salaries/${encodeURIComponent(mat)}`, { method: "PATCH", body: JSON.stringify({ salaire_base: montant($(".m-sb", fm).value) }) }); await aller("personnel"); dire("Salaire mis à jour pour les prochaines paies."); } catch (e) { dire(e.message, true); } });
@@ -59,9 +61,10 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
         `<div class="carte"><h2>Paie de ${esc(libelleMois(mois))}</h2><div class="formulaire">${choixMois("p-mois", mois)}</div>
           ${present.length ? `<div class="defile"><table><thead><tr><th>Salarié</th><th class="n">Prime du mois (F CFA)</th></tr></thead><tbody>${present.map(s => `<tr><td>${esc(s.matricule)} ${esc(s.nom)}</td><td class="n"><input class="prime" data-m="${esc(s.matricule)}" inputmode="numeric" value="0" aria-label="Prime ${esc(s.nom)}" style="width:120px"></td></tr>`).join("")}</tbody></table></div>
           <div class="actions" style="margin-top:10px"><button class="bouton" id="p-lancer" type="button">${livre.length ? "Recalculer la paie" : "Calculer et comptabiliser la paie"}</button></div>` : vide("Ajoutez d'abord des salariés dans Personnel.")}</div>` +
-        (livre.length ? `<div class="carte"><h2>Livre de paie</h2>${tableau([["Matricule"], ["Nom"], ["Brut imposable", 1], ["Indemnités", 1], ["ITS", 1], ["CNPS salarié", 1], ["CMU salarié", 1], ["Net à payer", 1]],
-          livre.map(x => [esc(x.matricule), esc(x.nom), f(x.brut_imposable), f(x.indemnites), f(x.its), f(x.cnps_salarie), f(x.cmu_salarie), `<strong>${f(x.net_a_payer)}</strong>`]))}
-          <p class="aide">Total net à payer : <strong>${f(total("net_a_payer"))} F CFA</strong>. <button class="bouton discret" id="p-imprimer" type="button">Imprimer le livre de paie</button></p></div>
+        (livre.length ? `<div class="carte"><h2>Livre de paie</h2>${tableau([["Matricule"], ["Nom"], ["Brut imposable", 1], ["Indemnités", 1], ["ITS", 1], ["CNPS salarié", 1], ["CMU salarié", 1], ["Net à payer", 1], [""]],
+          livre.map(x => [esc(x.matricule), esc(x.nom), f(x.brut_imposable), f(x.indemnites), f(x.its), f(x.cnps_salarie), f(x.cmu_salarie), `<strong>${f(x.net_a_payer)}</strong>`, `<button class="bouton discret bul" data-m="${esc(x.matricule)}" type="button">Bulletin</button>`]))}
+          <p class="aide">Total net à payer : <strong>${f(total("net_a_payer"))} F CFA</strong>.</p>
+          <div class="actions"><button class="bouton discret" id="p-imprimer" type="button">Livre de paie</button> <button class="bouton discret" id="p-cnps" type="button">État CNPS du mois</button> <button class="bouton discret" id="p-its" type="button">État ITS du mois</button></div></div>
         <div class="carte"><h2>Règlements</h2>${tableau([["À régler"], ["Compte"], ["Dû", 1], ["Déjà réglé", 1], ["Reste", 1], [""]],
           reglements.map(r => [esc(r.libelle), esc(r.compte), f(r.du), f(r.regle), f(r.reste), r.reste > 0 ? `<input type="checkbox" class="rg" value="${esc(r.element)}" aria-label="Régler ${esc(r.libelle)}" checked>` : pastille("payee")]))}
           <div class="formulaire" style="margin-top:10px"><label class="champ">Date<input id="r-date" type="date" value="${auj()}"></label><label class="champ">Payé par<select id="r-mode"><option value="banque">Banque</option><option value="caisse">Caisse</option><option value="mobile_money">Mobile money</option></select></label>
@@ -75,7 +78,11 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
         try { const r = await chargement(lancer, () => post(`${base()}/paie/${a}/${m}`, { primes })); await aller("paie"); dire(`Paie comptabilisée : net à payer ${f(r.net_a_payer)} F CFA pour ${r.salaries} salarié(s).`); }
         catch (e) { dire(e.message, true); }
       };
-      const imp = $("#p-imprimer"); if (imp) imp.onclick = () => window.print();
+      const voir = (doc, extra = {}) => async () => { try { await apercu(doc, { mois: `${mois}-01`, ...extra }); } catch (e) { dire(e.message, true); } };
+      const imp = $("#p-imprimer"); if (imp) imp.onclick = voir("livre_de_paie");
+      const cn = $("#p-cnps"); if (cn) cn.onclick = voir("etat_cnps");
+      const it = $("#p-its"); if (it) it.onclick = voir("etat_its");
+      $$(".bul").forEach(b => { b.onclick = voir("bulletin", { matricule: b.dataset.m }); });
       const ok = $("#r-ok");
       if (ok) ok.onclick = async () => {
         const elements = $$(".rg").filter(c => c.checked).map(c => c.value);
