@@ -1,5 +1,5 @@
 # Construit l'installateur Windows a partir du code public, sur un serveur GitHub (build verifiable).
-# (relance apres correction du dossier web)
+# (relance apres ajout des ressources de l application)
 # Lancement : onglet Actions, "Installateur Windows", "Run workflow". La Release est publiee automatiquement.
 name: Installateur Windows
 on:
