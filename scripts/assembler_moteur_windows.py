@@ -99,7 +99,7 @@ def dependances(dest: Path):
 def postgres(dest: Path):
     tar = CACHE / "pg_win.tgz"
     if not tar.exists():
-        out = subprocess.run(["npm", "pack", PG_NPM, "--silent"], cwd=CACHE, capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
+        out = subprocess.run([shutil.which("npm") or "npm", "pack", PG_NPM, "--silent"], cwd=CACHE, capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
         (CACHE / out).replace(tar)
     with tarfile.open(tar) as t:
         t.extractall(CACHE / "pg_win", filter="data")
