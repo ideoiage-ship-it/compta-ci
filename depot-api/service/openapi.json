@@ -1,0 +1,4545 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Compta-CI",
+  "version": "1.0"
+ },
+ "paths": {
+  "/v1/sante": {
+   "get": {
+    "summary": "Sante",
+    "operationId": "sante_v1_sante_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises": {
+   "get": {
+    "summary": "Mes Entreprises",
+    "operationId": "mes_entreprises_v1_entreprises_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Creer Entreprise",
+    "operationId": "creer_entreprise_v1_entreprises_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NouvelleEntreprise"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/v1/entreprises/{org}/synthese": {
+   "get": {
+    "summary": "Synthese",
+    "description": "Les chiffres de l'accueil : resultat, tresorerie, creances, dettes et ce qui attend une decision.",
+    "operationId": "synthese_v1_entreprises__org__synthese_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/balance": {
+   "get": {
+    "summary": "Balance",
+    "operationId": "balance_v1_entreprises__org__balance_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/etats-financiers": {
+   "get": {
+    "summary": "Etats Financiers",
+    "operationId": "etats_financiers_v1_entreprises__org__etats_financiers_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/ecritures": {
+   "get": {
+    "summary": "Chercher Ecritures",
+    "operationId": "chercher_ecritures_v1_entreprises__org__ecritures_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "texte",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Texte"
+      }
+     },
+     {
+      "name": "montant",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Montant"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/ecritures/validation": {
+   "post": {
+    "summary": "Valider Ecritures",
+    "operationId": "valider_ecritures_v1_entreprises__org__ecritures_validation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Selection"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/chaine": {
+   "get": {
+    "summary": "Chaine De Scellement",
+    "operationId": "chaine_de_scellement_v1_entreprises__org__audit_chaine_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/pieces": {
+   "post": {
+    "summary": "Deposer Une Piece",
+    "description": "Televerse une facture recue : elle est lue, controlee et proposee en ecriture, validee seule si tout est clair.",
+    "operationId": "deposer_une_piece_v1_entreprises__org__pieces_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_deposer_une_piece_v1_entreprises__org__pieces_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/pieces/{ecriture}/validation": {
+   "post": {
+    "summary": "Valider Une Piece",
+    "operationId": "valider_une_piece_v1_entreprises__org__pieces__ecriture__validation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ecriture",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ecriture"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Correction"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/factures": {
+   "post": {
+    "summary": "Creer Facture",
+    "operationId": "creer_facture_v1_entreprises__org__factures_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NouvelleFacture"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/factures/{facture}/emission": {
+   "post": {
+    "summary": "Emettre Facture",
+    "operationId": "emettre_facture_v1_entreprises__org__factures__facture__emission_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "facture",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Facture"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/factures/{facture}/encaissements": {
+   "post": {
+    "summary": "Encaisser",
+    "operationId": "encaisser_v1_entreprises__org__factures__facture__encaissements_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "facture",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Facture"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Encaissement"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/creances": {
+   "get": {
+    "summary": "Creances",
+    "operationId": "creances_v1_entreprises__org__creances_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/banque/releves": {
+   "post": {
+    "summary": "Importer Un Releve",
+    "description": "Importe un releve de banque ou de monnaie electronique, en CSV ou en Excel, tel qu'il sort de l'etablissement.",
+    "operationId": "importer_un_releve_v1_entreprises__org__banque_releves_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "compte",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^5\\d{1,9}$",
+       "title": "Compte"
+      }
+     },
+     {
+      "name": "profil",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Profil"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_importer_un_releve_v1_entreprises__org__banque_releves_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/banque/rapprochements": {
+   "post": {
+    "summary": "Rapprocher",
+    "operationId": "rapprocher_v1_entreprises__org__banque_rapprochements_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeRapprochement"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/paie/{annee}/{mois}": {
+   "post": {
+    "summary": "Lancer La Paie",
+    "operationId": "lancer_la_paie_v1_entreprises__org__paie__annee___mois__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "annee",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Annee"
+      }
+     },
+     {
+      "name": "mois",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Mois"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Primes"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Livre De Paie",
+    "operationId": "livre_de_paie_v1_entreprises__org__paie__annee___mois__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "annee",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Annee"
+      }
+     },
+     {
+      "name": "mois",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Mois"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock": {
+   "get": {
+    "summary": "Etat Du Stock",
+    "operationId": "etat_du_stock_v1_entreprises__org__stock_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/mouvements": {
+   "post": {
+    "summary": "Mouvementer",
+    "operationId": "mouvementer_v1_entreprises__org__stock_mouvements_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Mouvement"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/declarations/tva": {
+   "get": {
+    "summary": "Declaration Tva",
+    "operationId": "declaration_tva_v1_entreprises__org__declarations_tva_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/annexes": {
+   "get": {
+    "summary": "Notes Annexes",
+    "description": "Tableaux de l'annexe calcules ; les notes de texte non redigees sont signalees.",
+    "operationId": "notes_annexes_v1_entreprises__org__annexes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/documents/{document}": {
+   "get": {
+    "summary": "Document Imprimable",
+    "description": "Apercu avant impression d'un document. Les parametres utiles dependent du document demande.",
+    "operationId": "document_imprimable_v1_entreprises__org__documents__document__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "document",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Document"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fin"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Au"
+      }
+     },
+     {
+      "name": "mois",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Mois"
+      }
+     },
+     {
+      "name": "matricule",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 40
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Matricule"
+      }
+     },
+     {
+      "name": "reference",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reference"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/articles": {
+   "post": {
+    "summary": "Creer Article",
+    "operationId": "creer_article_v1_entreprises__org__stock_articles_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NouvelArticle"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/articles/{code}/fiche": {
+   "get": {
+    "summary": "Fiche De Stock",
+    "operationId": "fiche_de_stock_v1_entreprises__org__stock_articles__code__fiche_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Code"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/inventaires": {
+   "post": {
+    "summary": "Ouvrir Inventaire",
+    "operationId": "ouvrir_inventaire_v1_entreprises__org__stock_inventaires_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OuvertureInventaire"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/inventaires/{inventaire}/comptages": {
+   "post": {
+    "summary": "Compter",
+    "operationId": "compter_v1_entreprises__org__stock_inventaires__inventaire__comptages_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "inventaire",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Inventaire"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Comptage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/inventaires/{inventaire}/ecarts": {
+   "get": {
+    "summary": "Ecarts",
+    "operationId": "ecarts_v1_entreprises__org__stock_inventaires__inventaire__ecarts_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "inventaire",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Inventaire"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/inventaires/{inventaire}/validation": {
+   "post": {
+    "summary": "Valider Inventaire",
+    "operationId": "valider_inventaire_v1_entreprises__org__stock_inventaires__inventaire__validation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "inventaire",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Inventaire"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/stock/variation": {
+   "post": {
+    "summary": "Variation De Stock",
+    "operationId": "variation_de_stock_v1_entreprises__org__stock_variation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Arrete"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/production/nomenclatures": {
+   "post": {
+    "summary": "Definir Nomenclature",
+    "operationId": "definir_nomenclature_v1_entreprises__org__production_nomenclatures_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Recette"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/production/besoins": {
+   "get": {
+    "summary": "Besoins",
+    "operationId": "besoins_v1_entreprises__org__production_besoins_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "code_produit",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "maxLength": 40,
+       "title": "Code Produit"
+      }
+     },
+     {
+      "name": "quantite",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 1000000000,
+       "exclusiveMinimum": 0,
+       "title": "Quantite"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/production/ordres": {
+   "post": {
+    "summary": "Lancer Ordre",
+    "operationId": "lancer_ordre_v1_entreprises__org__production_ordres_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LancementOrdre"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/production/ordres/{ordre}/fin": {
+   "post": {
+    "summary": "Terminer Ordre",
+    "operationId": "terminer_ordre_v1_entreprises__org__production_ordres__ordre__fin_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ordre",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ordre"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FinOrdre"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/devises/cours": {
+   "post": {
+    "summary": "Enregistrer Cours",
+    "operationId": "enregistrer_cours_v1_entreprises__org__devises_cours_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Cours"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/devises/factures": {
+   "post": {
+    "summary": "Facture En Devise",
+    "operationId": "facture_en_devise_v1_entreprises__org__devises_factures_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactureEnDevise"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/devises/reglements": {
+   "post": {
+    "summary": "Reglement En Devise",
+    "operationId": "reglement_en_devise_v1_entreprises__org__devises_reglements_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReglementEnDevise"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/devises/positions": {
+   "get": {
+    "summary": "Positions",
+    "operationId": "positions_v1_entreprises__org__devises_positions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/devises/reevaluation": {
+   "post": {
+    "summary": "Reevaluation",
+    "operationId": "reevaluation_v1_entreprises__org__devises_reevaluation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Arrete"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/groupes": {
+   "post": {
+    "summary": "Creer Groupe",
+    "operationId": "creer_groupe_v1_groupes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NouveauGroupe"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/v1/entreprises/{org}/tiers/liens-de-groupe": {
+   "post": {
+    "summary": "Lier Tiers",
+    "operationId": "lier_tiers_v1_entreprises__org__tiers_liens_de_groupe_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LienTiers"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/groupes/{groupe}/comptes-combines": {
+   "get": {
+    "summary": "Comptes Combines",
+    "operationId": "comptes_combines_v1_groupes__groupe__comptes_combines_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "groupe",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Groupe"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/contrats": {
+   "post": {
+    "summary": "Enregistrer Contrat",
+    "operationId": "enregistrer_contrat_v1_entreprises__org__rh_contrats_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Contrat"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/salaries/{matricule}/conges/solde": {
+   "get": {
+    "summary": "Solde Conges",
+    "operationId": "solde_conges_v1_entreprises__org__rh_salaries__matricule__conges_solde_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "matricule",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Matricule"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/conges": {
+   "post": {
+    "summary": "Demander Conge",
+    "operationId": "demander_conge_v1_entreprises__org__rh_conges_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeConge"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/conges/{conge}/decision": {
+   "post": {
+    "summary": "Decider Conge",
+    "operationId": "decider_conge_v1_entreprises__org__rh_conges__conge__decision_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "conge",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Conge"
+      }
+     },
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Decision"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/alertes": {
+   "get": {
+    "summary": "Alertes Rh",
+    "operationId": "alertes_rh_v1_entreprises__org__rh_alertes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     },
+     {
+      "name": "horizon_jours",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 30,
+       "title": "Horizon Jours"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/rh/absences": {
+   "get": {
+    "summary": "Absences",
+    "operationId": "absences_v1_entreprises__org__rh_absences_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "mois",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Mois"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/dossier": {
+   "get": {
+    "summary": "Dossier D Audit",
+    "operationId": "dossier_d_audit_v1_entreprises__org__audit_dossier_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/echantillon": {
+   "get": {
+    "summary": "Echantillon",
+    "operationId": "echantillon_v1_entreprises__org__audit_echantillon_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     },
+     {
+      "name": "taille",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000,
+       "minimum": 1,
+       "title": "Taille"
+      }
+     },
+     {
+      "name": "graine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 2026,
+       "title": "Graine"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/pieces-a-fournir": {
+   "get": {
+    "summary": "Pieces A Fournir",
+    "operationId": "pieces_a_fournir_v1_entreprises__org__audit_pieces_a_fournir_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Debut"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Fin"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/circularisation": {
+   "post": {
+    "summary": "Preparer Circularisation",
+    "operationId": "preparer_circularisation_v1_entreprises__org__audit_circularisation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "seuil",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Seuil"
+      }
+     },
+     {
+      "name": "nombre_max",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 1000,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nombre Max"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Arrete"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/circularisation/reponses": {
+   "post": {
+    "summary": "Reponse Tiers",
+    "operationId": "reponse_tiers_v1_entreprises__org__audit_circularisation_reponses_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReponseTiers"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/entreprises/{org}/audit/circularisation/synthese": {
+   "get": {
+    "summary": "Synthese Circularisation",
+    "operationId": "synthese_circularisation_v1_entreprises__org__audit_circularisation_synthese_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org"
+      }
+     },
+     {
+      "name": "au",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Au"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/creation/dossiers": {
+   "post": {
+    "summary": "Ouvrir Dossier",
+    "operationId": "ouvrir_dossier_v1_creation_dossiers_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NouveauDossier"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/v1/creation/dossiers/{dossier}": {
+   "get": {
+    "summary": "Avancement",
+    "operationId": "avancement_v1_creation_dossiers__dossier__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dossier",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dossier"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/creation/dossiers/{dossier}/etapes": {
+   "post": {
+    "summary": "Valider Etape",
+    "operationId": "valider_etape_v1_creation_dossiers__dossier__etapes_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dossier",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dossier"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Etape"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/creation/dossiers/{dossier}/immatriculation": {
+   "post": {
+    "summary": "Immatriculer",
+    "operationId": "immatriculer_v1_creation_dossiers__dossier__immatriculation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dossier",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dossier"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Immatriculation"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Arrete": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date"
+    ],
+    "title": "Arrete"
+   },
+   "Associe": {
+    "properties": {
+     "nom": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Nom"
+     },
+     "apport": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "minimum": 0.0,
+      "title": "Apport"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nom",
+     "apport"
+    ],
+    "title": "Associe"
+   },
+   "Body_deposer_une_piece_v1_entreprises__org__pieces_post": {
+    "properties": {
+     "fichier": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Fichier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fichier"
+    ],
+    "title": "Body_deposer_une_piece_v1_entreprises__org__pieces_post"
+   },
+   "Body_importer_un_releve_v1_entreprises__org__banque_releves_post": {
+    "properties": {
+     "fichier": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Fichier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fichier"
+    ],
+    "title": "Body_importer_un_releve_v1_entreprises__org__banque_releves_post"
+   },
+   "Comptage": {
+    "properties": {
+     "code_article": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code Article"
+     },
+     "quantite": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Quantite"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code_article",
+     "quantite"
+    ],
+    "title": "Comptage"
+   },
+   "Contrat": {
+    "properties": {
+     "matricule": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Matricule"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^[a-z_]{2,30}$",
+      "title": "Type"
+     },
+     "debut": {
+      "type": "string",
+      "format": "date",
+      "title": "Debut"
+     },
+     "fin": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fin"
+     },
+     "fin_essai": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fin Essai"
+     }
+    },
+    "type": "object",
+    "required": [
+     "matricule",
+     "type",
+     "debut"
+    ],
+    "title": "Contrat"
+   },
+   "Correction": {
+    "properties": {
+     "compte": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{2,10}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Compte"
+     }
+    },
+    "type": "object",
+    "title": "Correction"
+   },
+   "Cours": {
+    "properties": {
+     "devise": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Devise"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "cours": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       }
+      ],
+      "title": "Cours"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "devise",
+     "date",
+     "cours"
+    ],
+    "title": "Cours"
+   },
+   "Decision": {
+    "properties": {
+     "approuve": {
+      "type": "boolean",
+      "title": "Approuve"
+     }
+    },
+    "type": "object",
+    "required": [
+     "approuve"
+    ],
+    "title": "Decision"
+   },
+   "DemandeConge": {
+    "properties": {
+     "matricule": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Matricule"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^[a-z_]{2,30}$",
+      "title": "Type",
+      "default": "annuel"
+     },
+     "debut": {
+      "type": "string",
+      "format": "date",
+      "title": "Debut"
+     },
+     "fin": {
+      "type": "string",
+      "format": "date",
+      "title": "Fin"
+     },
+     "motif": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motif"
+     }
+    },
+    "type": "object",
+    "required": [
+     "matricule",
+     "debut",
+     "fin"
+    ],
+    "title": "DemandeConge"
+   },
+   "DemandeDeRapprochement": {
+    "properties": {
+     "compte": {
+      "type": "string",
+      "pattern": "^5\\d{1,9}$",
+      "title": "Compte"
+     },
+     "date_fin": {
+      "type": "string",
+      "format": "date",
+      "title": "Date Fin"
+     },
+     "solde_releve": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "minimum": -10000000000000.0,
+      "title": "Solde Releve"
+     }
+    },
+    "type": "object",
+    "required": [
+     "compte",
+     "date_fin",
+     "solde_releve"
+    ],
+    "title": "DemandeDeRapprochement"
+   },
+   "Encaissement": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "montant": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Montant"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "banque",
+       "caisse",
+       "mobile_money"
+      ],
+      "title": "Mode",
+      "default": "banque"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date",
+     "montant"
+    ],
+    "title": "Encaissement"
+   },
+   "Etape": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Code"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "date"
+    ],
+    "title": "Etape"
+   },
+   "FactureEnDevise": {
+    "properties": {
+     "tiers": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Tiers"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "devise": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Devise"
+     },
+     "montant_devise": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       }
+      ],
+      "title": "Montant Devise"
+     },
+     "compte_contrepartie": {
+      "type": "string",
+      "pattern": "^\\d{2,10}$",
+      "title": "Compte Contrepartie"
+     },
+     "libelle": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Libelle"
+     },
+     "sens": {
+      "type": "string",
+      "enum": [
+       "achat",
+       "vente"
+      ],
+      "title": "Sens",
+      "default": "achat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tiers",
+     "date",
+     "devise",
+     "montant_devise",
+     "compte_contrepartie",
+     "libelle"
+    ],
+    "title": "FactureEnDevise"
+   },
+   "FinOrdre": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "quantite_produite": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantite Produite"
+     },
+     "autres_couts": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "minimum": 0.0,
+      "title": "Autres Couts",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "date",
+     "quantite_produite"
+    ],
+    "title": "FinOrdre"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Immatriculation": {
+    "properties": {
+     "rccm": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 3,
+      "title": "Rccm"
+     },
+     "ncc": {
+      "type": "string",
+      "maxLength": 30,
+      "minLength": 3,
+      "title": "Ncc"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "regime_fiscal": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Regime Fiscal",
+      "default": "reel_normal"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rccm",
+     "ncc",
+     "date"
+    ],
+    "title": "Immatriculation"
+   },
+   "LancementOrdre": {
+    "properties": {
+     "code_produit": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code Produit"
+     },
+     "quantite": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantite"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code_produit",
+     "quantite",
+     "date"
+    ],
+    "title": "LancementOrdre"
+   },
+   "LienTiers": {
+    "properties": {
+     "tiers": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Tiers"
+     },
+     "organisation_liee": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Organisation Liee"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tiers",
+     "organisation_liee"
+    ],
+    "title": "LienTiers"
+   },
+   "Ligne": {
+    "properties": {
+     "designation": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Designation"
+     },
+     "quantite": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantite"
+     },
+     "prix_unitaire": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "minimum": 0.0,
+      "title": "Prix Unitaire"
+     },
+     "compte_produit": {
+      "type": "string",
+      "pattern": "^7\\d{1,9}$",
+      "title": "Compte Produit",
+      "default": "701"
+     },
+     "taux_tva": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taux Tva"
+     }
+    },
+    "type": "object",
+    "required": [
+     "designation",
+     "quantite",
+     "prix_unitaire"
+    ],
+    "title": "Ligne"
+   },
+   "Mouvement": {
+    "properties": {
+     "code_article": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code Article"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "entree",
+       "sortie"
+      ],
+      "title": "Type"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "quantite": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantite"
+     },
+     "cout_unitaire": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cout Unitaire"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code_article",
+     "type",
+     "date",
+     "quantite"
+    ],
+    "title": "Mouvement"
+   },
+   "NouveauDossier": {
+    "properties": {
+     "denomination": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Denomination"
+     },
+     "forme": {
+      "type": "string",
+      "enum": [
+       "SARL",
+       "SAS",
+       "SA",
+       "EI"
+      ],
+      "title": "Forme"
+     },
+     "capital": {
+      "type": "integer",
+      "maximum": 10000000000000.0,
+      "minimum": 0.0,
+      "title": "Capital"
+     },
+     "associes": {
+      "items": {
+       "$ref": "#/components/schemas/Associe"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Associes"
+     },
+     "secteur": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Secteur",
+      "default": "general"
+     },
+     "objet_social": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objet Social"
+     },
+     "siege": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Siege"
+     }
+    },
+    "type": "object",
+    "required": [
+     "denomination",
+     "forme",
+     "capital",
+     "associes"
+    ],
+    "title": "NouveauDossier"
+   },
+   "NouveauGroupe": {
+    "properties": {
+     "nom": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Nom"
+     },
+     "organisation_tete": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Organisation Tete"
+     },
+     "membres": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Membres"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nom",
+     "organisation_tete",
+     "membres"
+    ],
+    "title": "NouveauGroupe"
+   },
+   "NouvelArticle": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code"
+     },
+     "libelle": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Libelle"
+     },
+     "unite": {
+      "type": "string",
+      "maxLength": 20,
+      "title": "Unite",
+      "default": "unite"
+     },
+     "compte_stock": {
+      "type": "string",
+      "pattern": "^3\\d{1,9}$",
+      "title": "Compte Stock",
+      "default": "31"
+     },
+     "compte_variation": {
+      "type": "string",
+      "pattern": "^\\d{3,10}$",
+      "title": "Compte Variation",
+      "default": "6031"
+     },
+     "seuil_alerte": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seuil Alerte"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "libelle"
+    ],
+    "title": "NouvelArticle"
+   },
+   "NouvelleEntreprise": {
+    "properties": {
+     "raison_sociale": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Raison Sociale"
+     },
+     "ncc": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 30
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ncc"
+     },
+     "forme_juridique": {
+      "type": "string",
+      "maxLength": 30,
+      "title": "Forme Juridique"
+     },
+     "regime_fiscal": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Regime Fiscal",
+      "default": "reel_normal"
+     },
+     "debut_exercice": {
+      "type": "string",
+      "format": "date",
+      "title": "Debut Exercice"
+     },
+     "secteur": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Secteur",
+      "default": "general"
+     }
+    },
+    "type": "object",
+    "required": [
+     "raison_sociale",
+     "forme_juridique",
+     "debut_exercice"
+    ],
+    "title": "NouvelleEntreprise"
+   },
+   "NouvelleFacture": {
+    "properties": {
+     "client": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Client"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "lignes": {
+      "items": {
+       "$ref": "#/components/schemas/Ligne"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Lignes"
+     },
+     "ncc_client": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 30
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ncc Client"
+     },
+     "delai_jours": {
+      "type": "integer",
+      "maximum": 365.0,
+      "minimum": 0.0,
+      "title": "Delai Jours",
+      "default": 30
+     }
+    },
+    "type": "object",
+    "required": [
+     "client",
+     "date",
+     "lignes"
+    ],
+    "title": "NouvelleFacture"
+   },
+   "OuvertureInventaire": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date"
+    ],
+    "title": "OuvertureInventaire"
+   },
+   "Primes": {
+    "properties": {
+     "primes": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Primes"
+     }
+    },
+    "type": "object",
+    "title": "Primes"
+   },
+   "Recette": {
+    "properties": {
+     "code_produit": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code Produit"
+     },
+     "quantite_de_base": {
+      "type": "number",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantite De Base"
+     },
+     "composants": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "maxProperties": 100,
+      "minProperties": 1,
+      "title": "Composants"
+     },
+     "libelle": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Libelle"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code_produit",
+     "quantite_de_base",
+     "composants"
+    ],
+    "title": "Recette"
+   },
+   "ReglementEnDevise": {
+    "properties": {
+     "tiers": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Tiers"
+     },
+     "compte_tiers": {
+      "type": "string",
+      "enum": [
+       "401",
+       "411"
+      ],
+      "title": "Compte Tiers"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "devise": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Devise"
+     },
+     "montant_devise": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       }
+      ],
+      "title": "Montant Devise"
+     },
+     "compte_tresorerie": {
+      "type": "string",
+      "pattern": "^\\d{2,10}$",
+      "title": "Compte Tresorerie",
+      "default": "521"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tiers",
+     "compte_tiers",
+     "date",
+     "devise",
+     "montant_devise"
+    ],
+    "title": "ReglementEnDevise"
+   },
+   "ReponseTiers": {
+    "properties": {
+     "tiers": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Tiers"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "solde_confirme": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000000000.0,
+        "minimum": -10000000000000.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Solde Confirme"
+     },
+     "commentaire": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commentaire"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tiers",
+     "date"
+    ],
+    "title": "ReponseTiers"
+   },
+   "Selection": {
+    "properties": {
+     "ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ids"
+    ],
+    "title": "Selection"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

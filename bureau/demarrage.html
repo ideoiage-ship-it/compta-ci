@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Compta-CI</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,sans-serif;background:#f2f6f3;color:#17402b;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}
+  .c{text-align:center;padding:24px}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:.3px} p{margin:0 0 22px;color:#4a6b59;font-size:14px}
+  .barre{width:240px;height:5px;background:#d6e4db;border-radius:3px;overflow:hidden;margin:0 auto}
+  .barre i{display:block;width:40%;height:100%;background:#1f7a4d;border-radius:3px;animation:v 1.2s ease-in-out infinite}
+  @keyframes v{0%{margin-left:-40%}100%{margin-left:100%}}
+</style></head>
+<body><div class="c"><h1>Compta-CI</h1><p id="t">Démarrage de votre moteur comptable…</p><div class="barre"><i></i></div></div>
+<script>var q=new URLSearchParams(location.search).get("texte");if(q)document.getElementById("t").textContent=q;</script>
+</body></html>

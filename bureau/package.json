@@ -1,0 +1,72 @@
+{
+  "name": "compta-ci-bureau",
+  "productName": "Compta-CI",
+  "version": "2.1.0",
+  "description": "Comptabilité et fiscalité pour les entreprises ivoiriennes, application autonome",
+  "author": "Compta-CI",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test_bureau.js",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "ci.compta.bureau",
+    "productName": "Compta-CI",
+    "copyright": "Compta-CI",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "moteur.js",
+      "preload.js",
+      "demarrage.html",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Compta-CI",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "language": "1036",
+      "artifactName": "Compta-CI-Installation-${version}.${ext}"
+    },
+    "afterPack": "build/apres-emballage.js",
+    "extraResources": [
+      {
+        "from": "build/moteur",
+        "to": "moteur"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.50.0",
+    "resedit": "^2.0.3"
+  }
+}

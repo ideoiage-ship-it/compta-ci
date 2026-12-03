@@ -1,8 +1,8 @@
 // Service worker de Compta-CI : coquille de l'application disponible hors connexion.
 // Les appels a l'API (Render) et a l'authentification (Supabase) ne passent jamais par le cache.
-const VERSION = "compta-ci-v1";
+const VERSION = "compta-ci-v3";
 const COQUILLE = [
-  "./", "index.html", "app.js", "config.js", "manifest.webmanifest",
+  "./", "index.html", "app.js", "rh.js", "config.js", "manifest.webmanifest",
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-maskable-512.png",
   "icones/apple-touch-icon.png", "icones/favicon-32.png"
 ];
@@ -44,6 +44,8 @@ self.addEventListener("fetch", ev => {
   const req = ev.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // Les appels au moteur ne passent jamais par le cache (version installee : le moteur est sur la meme adresse).
+  if (memeOrigine(url) && url.pathname.includes("/v1/")) return;
   if (memeOrigine(url)) {
     ev.respondWith(reseauPuisCache(req, req.mode === "navigate" ? "index.html" : null));
   } else if (url.hostname === "esm.sh") {

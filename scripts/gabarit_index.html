@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compta-CI</title>
+<meta name="theme-color" content="#17694a">
+<meta name="description" content="Comptabilité et fiscalité pour les entreprises ivoiriennes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compta-CI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+%%CSS%%
+<style>
+#connexion{min-height:100vh;display:grid;place-items:center;padding:20px}
+#connexion .carte{width:min(420px,100%);padding:30px}
+#connexion h1{color:var(--accent);margin-bottom:4px}
+#connexion .champ{margin-top:12px}
+#appli{display:none}#appli.ouvert{display:block}
+body[data-espace="pro"] #appli.ouvert .app{display:grid}
+.lien{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 0;font-weight:600}
+.message{padding:10px 14px;border-radius:10px;background:var(--accent-doux);margin:8px 0}
+.message.erreur{background:var(--alerte-doux);color:var(--alerte)}
+.reglages-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:auto}
+.reglages-nav select{background:var(--surface);border:1px solid var(--trait);border-radius:10px;padding:8px 10px;max-width:240px}
+.reglages-nav .bouton{padding:8px 14px}
+body[data-espace="pro"] .reglages-nav{flex-direction:column;align-items:stretch;margin:auto 0 0}
+.deposer{border:2px dashed var(--trait);border-radius:18px;padding:28px;text-align:center;transition:border-color .2s,background .2s}
+.deposer.survol{border-color:var(--accent);background:var(--accent-doux)}
+.lignes-saisie input,.lignes-saisie select{width:100%;background:var(--surface);border:1px solid var(--trait);border-radius:8px;padding:7px}
+.lignes-saisie td{padding:4px}
+.equilibre{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
+.equilibre .ok{color:var(--bon);font-weight:700}.equilibre .ko{color:var(--alerte);font-weight:700}
+#cadre{width:100%;height:calc(100vh - 56px);border:0;background:#fff;display:block}
+body[data-espace="pro"] .marque{display:flex;flex-wrap:wrap}
+body[data-espace="pro"] .marque::after{flex-basis:100%}
+#hors-ligne{position:sticky;top:0;z-index:50;background:var(--charge);color:#fff;text-align:center;padding:8px 12px;font-weight:600;font-size:.92rem}
+#hors-ligne[hidden]{display:none}
+#installer[hidden],#aide-ios[hidden]{display:none}
+#connexion .installer-bloc{margin-top:14px;padding-top:12px;border-top:1px solid var(--trait);text-align:center}
+</style>
+</head>
+<body>
+<div id="hors-ligne" role="status" hidden>Vous êtes hors connexion. Vos données reviendront dès que le réseau sera de retour.</div>
+<div id="connexion">
+  <div class="carte">
+    <h1>Compta-CI</h1>
+    <p class="note">Comptabilité et fiscalité pour les entreprises ivoiriennes</p>
+    <form id="form-connexion">
+      <label class="champ">Adresse courriel<input id="courriel" type="email" autocomplete="username" required></label>
+      <label class="champ">Mot de passe<input id="mdp" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="bouton" type="submit" id="valider" style="margin-top:16px;width:100%">Se connecter</button>
+    </form>
+    <button class="lien" id="bascule" type="button">Créer un compte</button>
+    <div id="msg-connexion" class="message" hidden></div>
+    <div class="installer-bloc">
+      <button class="bouton discret" id="installer-connexion" type="button" hidden>Installer l'application</button>
+      <p class="note" id="aide-ios" hidden>Pour installer sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil ».</p>
+    </div>
+  </div>
+</div>
+<div id="appli">
+  <div class="app">
+    <nav>
+      <div class="marque"><i>C</i>Compta-CI</div>
+      <div class="menu" id="menu"></div>
+      <div class="reglages-nav">
+        <select id="choix-entreprise" aria-label="Entreprise"></select>
+        <button class="bouton discret" id="espace" type="button"></button>
+        <button class="bouton discret" id="installer" type="button" hidden>Installer l'application</button>
+        <button class="bouton discret" id="sortir" type="button">Se déconnecter</button>
+      </div>
+    </nav>
+    <div class="droite"><main id="vue"></main></div>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="apercu" role="dialog" aria-label="Aperçu du document">
+  <div class="outils"><button id="ap-imprimer" type="button">Imprimer ou enregistrer en PDF</button><button class="second" id="ap-fermer" type="button">Fermer</button></div>
+  <iframe id="cadre" title="Document" sandbox="allow-modals allow-scripts"></iframe>
+</div>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

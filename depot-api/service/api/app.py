@@ -390,3 +390,7 @@ def liste_des_factures(org: str = Depends(org_accessible), conn=Depends(connexio
 from .extensions import router  # noqa: E402
 
 app.include_router(router)
+
+if os.environ.get("COMPTA_MODE") == "local":
+    from . import local as _local
+    _local.activer(app)

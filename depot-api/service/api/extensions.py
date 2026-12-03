@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from compta import audit, consolidation, creation, devises, production, rh, stocks
+from compta import audit, consolidation, creation, devises, production, rh, rh_gestion, stocks
 
 from .securite import connexion, org_accessible
 
@@ -281,6 +281,103 @@ def alertes_rh(au: date, horizon_jours: int = Query(default=30, ge=1, le=365), o
 @router.get("/entreprises/{org}/rh/absences")
 def absences(mois: date, org: str = Depends(org_accessible), conn=Depends(connexion)):
     return rh.absences_du_mois(conn, org, mois)
+
+
+class NouveauSalarie(BaseModel):
+    matricule: str = Code
+    nom: str = Field(min_length=1, max_length=200)
+    date_embauche: date
+    salaire_base: int = Field(gt=0, le=10**10)
+    numero_cnps: str | None = Field(default=None, max_length=40)
+    emploi: str | None = Field(default=None, max_length=120)
+    indemnite_transport: int = Field(default=0, ge=0, le=10**8)
+    parts: float = Field(default=1, ge=1, le=5, multiple_of=0.5)
+    personnes_cmu: int = Field(default=1, ge=0, le=20)
+    expatrie: bool = False
+
+
+class ModifSalarie(BaseModel):
+    nom: str | None = Field(default=None, min_length=1, max_length=200)
+    numero_cnps: str | None = Field(default=None, max_length=40)
+    emploi: str | None = Field(default=None, max_length=120)
+    salaire_base: int | None = Field(default=None, gt=0, le=10**10)
+    indemnite_transport: int | None = Field(default=None, ge=0, le=10**8)
+    parts: float | None = Field(default=None, ge=1, le=5, multiple_of=0.5)
+    personnes_cmu: int | None = Field(default=None, ge=0, le=20)
+    expatrie: bool | None = None
+    date_sortie: date | None = None
+
+
+def _erreur(e: Exception) -> HTTPException:
+    return HTTPException(422, str(e).splitlines()[0])
+
+
+@router.post("/entreprises/{org}/rh/salaries", status_code=201)
+def creer_salarie(s: NouveauSalarie, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    try:
+        d = s.model_dump()
+        return {"id": rh_gestion.creer_salarie(conn, org, d.pop("matricule"), d.pop("nom"), d.pop("date_embauche"), d.pop("salaire_base"), **d)}
+    except ValueError as e:
+        raise _erreur(e)
+
+
+@router.get("/entreprises/{org}/rh/salaries")
+def lister_salaries(au: date, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return rh_gestion.liste_salaries(conn, org, au)
+
+
+@router.get("/entreprises/{org}/rh/salaries/{matricule}")
+def fiche_salarie(matricule: str, au: date, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    try:
+        return rh_gestion.fiche_salarie(conn, org, matricule, au)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.patch("/entreprises/{org}/rh/salaries/{matricule}")
+def modifier_salarie(matricule: str, m: ModifSalarie, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    try:
+        rh_gestion.modifier_salarie(conn, org, matricule, **m.model_dump(exclude_unset=True))
+    except ValueError as e:
+        raise _erreur(e)
+    return {"ok": True}
+
+
+@router.get("/entreprises/{org}/rh/conges")
+def lister_conges(statut: Literal["demande", "approuve", "refuse"] | None = None, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return rh_gestion.liste_conges(conn, org, statut)
+
+
+class Reglement(BaseModel):
+    date: date
+    elements: list[Literal["salaires", "cnps_cmu", "its", "taxes_employeur"]] = Field(min_length=1)
+    mode: Literal["banque", "caisse", "mobile_money"] = "banque"
+
+
+@router.get("/entreprises/{org}/rh/paie/{annee}/{mois}/reglements")
+def reglements_de_paie(annee: int, mois: int, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    try:
+        return rh_gestion.reglements_de_paie(conn, org, date(annee, mois, 1))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.post("/entreprises/{org}/rh/paie/{annee}/{mois}/reglements", status_code=201)
+def regler_paie(annee: int, mois: int, r: Reglement, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    try:
+        return rh_gestion.regler_paie(conn, org, date(annee, mois, 1), r.date, r.elements, r.mode)
+    except ValueError as e:
+        raise _erreur(e)
+
+
+@router.get("/entreprises/{org}/rh/controle/{annee}")
+def controle_paie(annee: int, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return rh_gestion.controle_paie_comptabilite(conn, org, annee)
+
+
+@router.get("/entreprises/{org}/rh/synthese")
+def synthese_rh(au: date, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return rh_gestion.synthese_rh(conn, org, au)
 
 
 # --- Audit -----------------------------------------------------------------------------------------------------------

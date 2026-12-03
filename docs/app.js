@@ -1,3 +1,4 @@
+import { installerRH } from "./rh.js";
 const C = window.COMPTA_CONFIG;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,11 +12,34 @@ const stock = { lire: k => { try { return localStorage.getItem(k); } catch (e) {
 let jeton = null, supabase = null, inscription = false;
 const etat = { nav: 0, entreprises: [], org: null, vue: "accueil", espace: stock.lire("espace") === "pro" ? "pro" : "simple" };
 
+// Version installee sur ordinateur : comptes locaux, memes gestes que Supabase Auth, aucun reseau externe.
+function clientLocal() {
+  const CLE = "compta_session_locale";
+  const lire = () => { try { const s = JSON.parse(stock.lire(CLE) || "null"); return s && s.expires_at * 1000 > Date.now() ? s : null; } catch (e) { return null; } };
+  const appeler = async (chemin, corps) => {
+    let r; try { r = await fetch(C.api + chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) }); }
+    catch (e) { return { data: { session: null }, error: { message: "Le moteur local ne répond pas. Fermez puis rouvrez Compta-CI." } }; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { data: { session: null }, error: { message: messageErreur(j) } };
+    stock.ecrire(CLE, JSON.stringify(j.session)); return { data: { session: j.session }, error: null };
+  };
+  return { auth: {
+    getSession: async () => ({ data: { session: lire() } }),
+    onAuthStateChange: () => {},
+    signUp: ({ email, password }) => appeler("/local/inscription", { email, password }),
+    signInWithPassword: ({ email, password }) => appeler("/local/connexion", { email, password }),
+    signOut: async () => { stock.ecrire(CLE, "null"); }
+  } };
+}
+
 // --- Session : jeton de test injecte par les tests, sinon Supabase Auth ---------------------------------------------
 async function initSession() {
   if (window.COMPTA_TEST_TOKEN) { jeton = window.COMPTA_TEST_TOKEN; return true; }
-  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  supabase = createClient(C.supabaseUrl, C.cle_publique);
+  if (C.mode === "local") supabase = clientLocal();
+  else {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    supabase = createClient(C.supabaseUrl, C.cle_publique);
+  }
   const { data } = await supabase.auth.getSession();
   jeton = data.session ? data.session.access_token : null;
   supabase.auth.onAuthStateChange((_e, s) => { jeton = s ? s.access_token : null; });
@@ -348,6 +372,7 @@ async function installer() {
   try { await invite.userChoice; } catch (e) { /* choix ignore */ }
   invite = null; majInstaller();
 }
+installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, $, $$ });
 $("#installer").onclick = installer;
 $("#installer-connexion").onclick = installer;
 const majReseau = () => { $("#hors-ligne").hidden = navigator.onLine; };
