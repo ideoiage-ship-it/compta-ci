@@ -57,19 +57,36 @@ class Identifiants(BaseModel):
     password: str = Field(min_length=8, max_length=200)
 
 
+def _nouveau_code() -> str:
+    brut = secrets.token_hex(8).upper()
+    return "-".join(brut[k:k + 4] for k in range(0, 16, 4))
+
+
+def _norme(code: str) -> str:
+    return "".join(c for c in code.upper() if c.isalnum())
+
+
+def _attendre(echecs: int) -> None:
+    """Ralentit les essais repetes sans jamais bloquer l'acces : 0,4 s par echec, au plus 2 s."""
+    if echecs > 0:
+        time.sleep(min(echecs, 5) * 0.4)
+
+
 @routeur.post("/inscription", status_code=201)
 def inscription(corps: Identifiants):
     courriel = corps.email.strip().lower()
     if "@" not in courriel[1:]:
         raise HTTPException(400, "Adresse courriel invalide")
-    uid = str(uuid.uuid4())
+    uid = str(uuid.uuid4()); code = _nouveau_code()
     with psycopg.connect(_dsn(), autocommit=False) as conn:
         if conn.execute("select 1 from local_auth.comptes where courriel = %s", (courriel,)).fetchone():
             raise HTTPException(409, "Un compte existe déjà avec cette adresse")
         conn.execute("insert into auth.users (id) values (%s)", (uid,))
-        conn.execute("insert into local_auth.comptes (id, courriel, empreinte) values (%s, %s, %s)",
-                     (uid, courriel, _empreinte(corps.password)))
-    return {"session": _session(uid, courriel)}
+        conn.execute("insert into local_auth.comptes (id, courriel, empreinte, code_recuperation) values (%s, %s, %s, %s)",
+                     (uid, courriel, _empreinte(corps.password), _empreinte(_norme(code))))
+        # Remise a zero pour la personne suivante : aucun compte n'est ralenti par des essais anterieurs.
+        conn.execute("update local_auth.comptes set echecs = 0, bloque_jusqua = null")
+    return {"session": _session(uid, courriel), "code_recuperation": code}
 
 
 @routeur.post("/connexion")
@@ -77,20 +94,48 @@ def connexion_locale(corps: Identifiants):
     courriel = corps.email.strip().lower()
     refus = HTTPException(400, "Adresse ou mot de passe incorrect")
     with psycopg.connect(_dsn(), autocommit=True) as conn:
-        ligne = conn.execute("select id, empreinte, echecs, bloque_jusqua > now() from local_auth.comptes where courriel = %s",
+        ligne = conn.execute("select id, empreinte, echecs, code_recuperation from local_auth.comptes where courriel = %s",
                              (courriel,)).fetchone()
         if not ligne:
             _empreinte("temps constant")  # meme duree de traitement qu'un vrai compte
             raise refus
-        uid, empreinte, echecs, bloque = ligne
-        if bloque:
-            raise HTTPException(429, "Trop d'essais. Réessayez dans quelques minutes.")
+        uid, empreinte, echecs, code_stocke = ligne
+        _attendre(echecs)
         if not _verifie(corps.password, empreinte):
-            conn.execute("update local_auth.comptes set echecs = echecs + 1, bloque_jusqua = case when echecs + 1 >= 5 "
-                         "then now() + interval '5 minutes' else null end where id = %s", (uid,))
+            conn.execute("update local_auth.comptes set echecs = echecs + 1 where id = %s", (uid,))
             raise refus
+        reponse = {}
+        if not code_stocke:  # compte cree avant l'existence du code : on le remet une fois, a la connexion
+            code = _nouveau_code(); reponse["code_recuperation"] = code
+            conn.execute("update local_auth.comptes set code_recuperation = %s where id = %s", (_empreinte(_norme(code)), uid))
         conn.execute("update local_auth.comptes set echecs = 0, bloque_jusqua = null where id = %s", (uid,))
-    return {"session": _session(str(uid), courriel)}
+    return {"session": _session(str(uid), courriel), **reponse}
+
+
+class Reinitialisation(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    code: str = Field(min_length=8, max_length=60)
+    password: str = Field(min_length=8, max_length=200)
+
+
+@routeur.post("/reinitialiser")
+def reinitialiser(corps: Reinitialisation):
+    """Nouveau mot de passe a partir du code de recuperation ; un nouveau code est remis."""
+    courriel = corps.email.strip().lower()
+    refus = HTTPException(400, "Adresse ou code de récupération incorrect")
+    with psycopg.connect(_dsn(), autocommit=True) as conn:
+        ligne = conn.execute("select id, code_recuperation, echecs from local_auth.comptes where courriel = %s", (courriel,)).fetchone()
+        if not ligne or not ligne[1]:
+            _empreinte("temps constant"); raise refus
+        uid, code_stocke, echecs = ligne
+        _attendre(echecs)
+        if not _verifie(_norme(corps.code), code_stocke):
+            conn.execute("update local_auth.comptes set echecs = echecs + 1 where id = %s", (uid,))
+            raise refus
+        code = _nouveau_code()
+        conn.execute("update local_auth.comptes set empreinte = %s, code_recuperation = %s, echecs = 0, bloque_jusqua = null where id = %s",
+                     (_empreinte(corps.password), _empreinte(_norme(code)), uid))
+    return {"session": _session(str(uid), courriel), "code_recuperation": code}
 
 
 def activer(app) -> None:

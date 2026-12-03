@@ -29,6 +29,9 @@ with sync_playwright() as p:
     pg.click("#valider"); time.sleep(0.5)
     ok(pg.is_visible("#form-connexion"), "mot de passe trop court : le formulaire refuse l'envoi")
     pg.fill("#mdp", "MotDePasse2026"); pg.click("#valider")
+    pg.wait_for_selector("#code-recup:not([hidden])"); code = pg.inner_text("#code-valeur")
+    ok(len(code) == 19 and code.count("-") == 3, "code de recuperation remis a l'inscription", code)
+    pg.click("#code-ok")
     pg.wait_for_selector("#ent")
     ok(True, "compte cree, session ouverte")
     pg.fill("#rs", "Entreprise Locale SARL"); pg.fill("#ncc", "2607777Z"); pg.click("#ent button[type=submit]")
@@ -51,6 +54,23 @@ with sync_playwright() as p:
     ok("incorrect" in pg.inner_text("#msg-connexion"), "mauvais mot de passe refuse", pg.inner_text("#msg-connexion"))
     pg.fill("#mdp", "MotDePasse2026"); pg.click("#valider"); pg.wait_for_selector("#choix-entreprise", timeout=15000)
     ok("Entreprise Locale SARL" in pg.inner_text("#choix-entreprise"), "reconnexion : les donnees sont la")
+    # jamais de blocage : plusieurs echecs de suite, puis le bon mot de passe fonctionne encore
+    pg.click("#sortir"); pg.wait_for_selector("#form-connexion")
+    ok(pg.input_value("#courriel") == "" and pg.input_value("#mdp") == "" and not pg.is_visible("#msg-connexion"), "apres deconnexion : formulaire remis a zero")
+    for _ in range(6):
+        pg.fill("#courriel", courriel); pg.fill("#mdp", "Mauvais12345"); pg.click("#valider"); pg.wait_for_selector("#msg-connexion:not([hidden])")
+    ok("Trop d'essais" not in pg.inner_text("#msg-connexion"), "aucun blocage apres plusieurs echecs", pg.inner_text("#msg-connexion"))
+    # mot de passe oublie : nouveau mot de passe grace au code de recuperation
+    pg.click("#oubli"); pg.fill("#o-mel", courriel); pg.fill("#o-code", "AAAA-BBBB-CCCC-DDDD"); pg.fill("#o-mdp", "NouveauMotDePasse1"); pg.click("#o-ok")
+    pg.wait_for_selector("#msg-connexion:not([hidden])")
+    ok("incorrect" in pg.inner_text("#msg-connexion"), "mauvais code de recuperation refuse", pg.inner_text("#msg-connexion"))
+    pg.fill("#o-code", code.lower()); pg.click("#o-ok")
+    pg.wait_for_selector("#code-recup:not([hidden])"); nouveau = pg.inner_text("#code-valeur"); pg.click("#code-ok")
+    pg.wait_for_selector("#choix-entreprise", timeout=15000)
+    ok(nouveau != code and "Entreprise Locale SARL" in pg.inner_text("#choix-entreprise"), "reinitialisation : connecte avec un nouveau code remis")
+    pg.click("#sortir"); pg.wait_for_selector("#form-connexion")
+    pg.fill("#courriel", courriel); pg.fill("#mdp", "NouveauMotDePasse1"); pg.click("#valider"); pg.wait_for_selector("#choix-entreprise", timeout=15000)
+    ok(True, "le nouveau mot de passe fonctionne")
     # etats financiers : le moteur calcule hors ligne
     pg.click("#menu a[data-vue=etats]"); pg.wait_for_selector("#vue table", timeout=15000)
     ok("750" in pg.inner_text("#vue"), "etats financiers calcules par le moteur local", pg.inner_text("#vue")[:200])
@@ -62,6 +82,7 @@ with sync_playwright() as p:
     # isolement : un second compte ne voit rien du premier
     ctx2 = b.new_context(); pg2 = ctx2.new_page(); pg2.goto(BASE + "/"); pg2.wait_for_selector("#form-connexion")
     pg2.click("#bascule"); pg2.fill("#courriel", "autre-" + courriel); pg2.fill("#mdp", "AutreMotDePasse1"); pg2.click("#valider")
+    pg2.wait_for_selector("#code-recup:not([hidden])"); pg2.click("#code-ok")
     pg2.wait_for_selector("#ent", timeout=15000)
     ok(pg2.is_visible("#ent") and "Entreprise Locale" not in pg2.inner_text("body"), "un autre compte ne voit pas les donnees du premier")
     ok(not externes, "aucune requete vers Internet", str(externes[:3]))

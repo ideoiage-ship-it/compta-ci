@@ -394,3 +394,13 @@ body[data-profil="rh"][data-espace="pro"] .marque::after { content: "Ressources 
 body[data-profil="rh"][data-espace="pro"] nav { background: linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 88%, #0f766e) 100%); }
 body[data-profil="rh"][data-espace="pro"] .grand.premier { background: linear-gradient(135deg, #14a398, #0b5d57 70%); }
 body[data-profil="rh"][data-espace="pro"] .menu a[aria-current="page"] { background: linear-gradient(90deg, rgba(79,209,197,.22), rgba(79,209,197,.06)); }
+
+/* ---------- Code de recuperation et mot de passe oublie ---------- */
+#code-recup { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(8, 14, 32, .62); backdrop-filter: blur(6px); padding: 20px; }
+#code-recup[hidden] { display: none; }
+#code-recup .carte-code { background: var(--fond-carte, #fff); color: var(--encre); border-radius: 16px; padding: 26px; max-width: 440px; width: 100%; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); animation: monte .3s ease both; }
+#code-recup h2 { margin: 0 0 8px; font-size: 20px; }
+#code-recup p { color: var(--encre-2); font-size: 14px; line-height: 1.5; margin: 0 0 14px; }
+#code-recup .code-grand { font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .08em; text-align: center; padding: 16px 10px; border-radius: 12px; background: var(--accent-doux); color: var(--accent-fort); margin-bottom: 14px; user-select: all; }
+#code-recup .bouton { width: 100%; margin-top: 8px; }
+#form-oubli[hidden] { display: none; }

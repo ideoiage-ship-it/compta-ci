@@ -21,6 +21,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on("pageerror", lambda e: erreurs.append(str(e)))
     pg.goto(BASE + "/"); pg.wait_for_selector("#form-connexion")
     pg.click("#bascule"); pg.fill("#courriel", courriel); pg.fill("#mdp", "MotDePasse2026"); pg.click("#valider")
+    pg.wait_for_selector("#code-recup:not([hidden])"); pg.click("#code-ok")
     pg.wait_for_selector("#ent"); pg.fill("#rs", "Entreprise RH SARL"); pg.fill("#ncc", "2608888Z"); pg.click("#ent button[type=submit]")
     pg.wait_for_selector(".grand.premier")
     ok(pg.locator("#menu a[data-vue=personnel]").count() == 1 and pg.locator("#menu a[data-vue=paie]").count() == 1, "menu Personnel, Paie et Conges present")

@@ -343,6 +343,16 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
       <button class="bouton" type="submit" id="valider" style="margin-top:16px;width:100%">Se connecter</button>
     </form>
     <button class="lien" id="bascule" type="button">Créer un compte</button>
+    <button class="lien" id="oubli" type="button">Mot de passe oublié ?</button>
+    <form id="form-oubli" hidden>
+      <h2 style="font-size:18px;margin:14px 0 4px">Récupérer mon accès</h2>
+      <p class="aide" id="oubli-aide" style="margin-top:0"></p>
+      <label class="champ" id="o-mel-c">Adresse courriel<input id="o-mel" type="email" autocomplete="username"></label>
+      <label class="champ" id="o-code-c">Code de récupération<input id="o-code" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+      <label class="champ" id="o-mdp-c">Nouveau mot de passe<input id="o-mdp" type="password" minlength="8" autocomplete="new-password"></label>
+      <button class="bouton" type="submit" id="o-ok" style="margin-top:14px;width:100%">Réinitialiser</button>
+      <button class="lien" id="o-retour" type="button">Retour à la connexion</button>
+    </form>
     <div id="msg-connexion" class="message" hidden></div>
     <div class="installer-bloc">
       <button class="bouton discret" id="installer-connexion" type="button" hidden>Installer l'application</button>
@@ -365,6 +375,13 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
     <div class="droite"><main id="vue"></main></div>
   </div>
 </div>
+<div id="code-recup" hidden role="dialog" aria-modal="true" aria-labelledby="code-titre"><div class="carte-code">
+  <h2 id="code-titre">Votre code de récupération</h2>
+  <p>Il permet de choisir un nouveau mot de passe si vous l'oubliez. Il ne s'affiche qu'une seule fois : notez-le et conservez-le en lieu sûr.</p>
+  <div class="code-grand" id="code-valeur"></div>
+  <button class="bouton discret" id="code-copier" type="button">Copier le code</button>
+  <button class="bouton" id="code-ok" type="button">J'ai noté mon code, continuer</button>
+</div></div>
 <div id="transition" role="status" aria-live="polite" aria-hidden="true">
   <div class="tr-fond"></div>
   <div class="tr-centre">

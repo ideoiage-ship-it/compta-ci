@@ -17,6 +17,7 @@ def inscrire(ctx, courriel, profil):
     pg.click("#bascule"); pg.wait_for_selector("#choix-profil:not([hidden])")
     pg.check(f"input[name=profil][value={profil}]", force=True)
     pg.fill("#courriel", courriel); pg.fill("#mdp", MDP); pg.click("#valider")
+    pg.wait_for_selector("#code-recup:not([hidden])"); pg.click("#code-ok")
     return pg
 
 with sync_playwright() as p:

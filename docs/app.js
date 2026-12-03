@@ -21,13 +21,14 @@ function clientLocal() {
     catch (e) { return { data: { session: null }, error: { message: "Le moteur local ne répond pas. Fermez puis rouvrez Compta-CI." } }; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { data: { session: null }, error: { message: messageErreur(j) } };
-    stock.ecrire(CLE, JSON.stringify(j.session)); return { data: { session: j.session }, error: null };
+    stock.ecrire(CLE, JSON.stringify(j.session)); return { data: { session: j.session, code: j.code_recuperation || null }, error: null };
   };
   return { auth: {
     getSession: async () => ({ data: { session: lire() } }),
     onAuthStateChange: () => {},
     signUp: ({ email, password }) => appeler("/local/inscription", { email, password }),
     signInWithPassword: ({ email, password }) => appeler("/local/connexion", { email, password }),
+    reinitialiser: ({ email, code, password }) => appeler("/local/reinitialiser", { email, code, password }),
     signOut: async () => { stock.ecrire(CLE, "null"); }
   } };
 }
@@ -42,7 +43,7 @@ async function initSession() {
   }
   const { data } = await supabase.auth.getSession();
   jeton = data.session ? data.session.access_token : null;
-  supabase.auth.onAuthStateChange((_e, s) => { jeton = s ? s.access_token : null; });
+  supabase.auth.onAuthStateChange((e, s) => { if (e === "PASSWORD_RECOVERY") { afficherOubli("nouveau"); return; } jeton = s ? s.access_token : null; });
   return !!jeton;
 }
 
@@ -96,19 +97,77 @@ async function chargement(btn, travail) {
 }
 
 // --- Connexion --------------------------------------------------------------------------------------------------------
-$("#bascule").onclick = () => { inscription = !inscription; $("#choix-profil").hidden = !inscription; $("#valider").textContent = inscription ? "Créer mon compte" : "Se connecter"; $("#bascule").textContent = inscription ? "J'ai déjà un compte" : "Créer un compte"; };
+const msgConnexion = (texte, erreur = true) => { const m = $("#msg-connexion"); m.textContent = texte; m.className = erreur ? "message erreur" : "message"; m.hidden = !texte; };
+// Remet l'ecran de connexion dans son etat d'origine : rien ne reste de la personne precedente.
+function remiseAZero() {
+  delete document.body.dataset.profil;
+  inscription = false;
+  $("#form-connexion").reset(); $("#form-oubli").reset();
+  $("#choix-profil").hidden = true; const c = document.querySelector("input[name=profil][value=comptable]"); if (c) c.checked = true;
+  $("#valider").textContent = "Se connecter"; $("#bascule").textContent = "Créer un compte";
+  $("#form-connexion").hidden = false; $("#bascule").hidden = false; $("#oubli").hidden = false; $("#form-oubli").hidden = true;
+  msgConnexion("");
+}
+$("#bascule").onclick = () => { inscription = !inscription; $("#choix-profil").hidden = !inscription; $("#valider").textContent = inscription ? "Créer mon compte" : "Se connecter"; $("#bascule").textContent = inscription ? "J'ai déjà un compte" : "Créer un compte"; msgConnexion(""); };
+
+// Mot de passe oublie : code de recuperation (version ordinateur), courriel de reinitialisation (version en ligne).
+function afficherOubli(mode) {
+  const local = C.mode === "local";
+  $("#form-connexion").hidden = true; $("#bascule").hidden = true; $("#oubli").hidden = true; $("#form-oubli").hidden = false; msgConnexion("");
+  $("#form-oubli").dataset.mode = mode;
+  $("#o-mel-c").hidden = mode === "nouveau"; $("#o-code-c").hidden = !(local && mode !== "nouveau"); $("#o-mdp-c").hidden = !(local || mode === "nouveau");
+  $("#o-mel").required = mode !== "nouveau"; $("#o-code").required = local && mode !== "nouveau"; $("#o-mdp").required = local || mode === "nouveau";
+  $("#oubli-aide").textContent = mode === "nouveau" ? "Choisissez votre nouveau mot de passe."
+    : local ? "Saisissez votre adresse, le code de récupération remis à l'inscription et un nouveau mot de passe."
+    : "Saisissez votre adresse : un courriel vous permettra de choisir un nouveau mot de passe.";
+  $("#o-ok").textContent = !local && mode !== "nouveau" ? "Envoyer le courriel" : "Réinitialiser";
+}
+$("#oubli").onclick = () => afficherOubli("demande");
+$("#o-retour").onclick = remiseAZero;
+$("#form-oubli").onsubmit = async ev => {
+  ev.preventDefault(); const mode = $("#form-oubli").dataset.mode;
+  if (!supabase) return msgConnexion("Service de connexion indisponible.");
+  try {
+    if (C.mode === "local") {
+      const { data, error } = await supabase.auth.reinitialiser({ email: $("#o-mel").value, code: $("#o-code").value, password: $("#o-mdp").value });
+      if (error) return msgConnexion(error.message);
+      jeton = data.session.access_token; await montrerCode(data.code); await ouvrirAvecTransition(); remiseAZero();
+    } else if (mode === "nouveau") {
+      const { error } = await supabase.auth.updateUser({ password: $("#o-mdp").value });
+      if (error) return msgConnexion(error.message);
+      remiseAZero(); msgConnexion("Mot de passe modifié. Vous pouvez vous connecter.", false);
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail($("#o-mel").value, { redirectTo: location.origin + location.pathname });
+      if (error) return msgConnexion(error.message);
+      msgConnexion("Si cette adresse a un compte, un courriel vient d'être envoyé.", false);
+    }
+  } catch (e) { msgConnexion(e.message); }
+};
+
+// Code de recuperation : montre une seule fois, jusqu'a ce que la personne confirme l'avoir note.
+function montrerCode(code) {
+  if (!code) return Promise.resolve();
+  return new Promise(fin => {
+    $("#code-valeur").textContent = code; $("#code-recup").hidden = false; $("#code-copier").textContent = "Copier le code";
+    $("#code-copier").onclick = async () => { try { await navigator.clipboard.writeText(code); $("#code-copier").textContent = "Code copié"; } catch (e) { /* copie indisponible */ } };
+    $("#code-ok").onclick = () => { $("#code-recup").hidden = true; $("#code-valeur").textContent = ""; fin(); };
+  });
+}
+
 $("#form-connexion").onsubmit = async ev => {
-  ev.preventDefault(); const m = $("#msg-connexion"); m.hidden = true;
-  if (!supabase) { m.textContent = "Service de connexion indisponible."; m.className = "message erreur"; m.hidden = false; return; }
+  ev.preventDefault(); msgConnexion("");
+  if (!supabase) return msgConnexion("Service de connexion indisponible.");
   const identifiants = { email: $("#courriel").value, password: $("#mdp").value };
   const { data, error } = inscription ? await supabase.auth.signUp(identifiants) : await supabase.auth.signInWithPassword(identifiants);
-  if (error) { m.textContent = "Connexion impossible : " + error.message; m.className = "message erreur"; m.hidden = false; return; }
-  if (!data.session) { m.textContent = "Compte créé. Confirmez votre adresse par le courriel reçu, puis connectez-vous."; m.className = "message"; m.hidden = false; return; }
+  if (error) return msgConnexion(error.message);
+  if (!data.session) return msgConnexion("Compte créé. Confirmez votre adresse par le courriel reçu, puis connectez-vous.", false);
   jeton = data.session.access_token;
   if (inscription) { const choix = document.querySelector("input[name=profil]:checked"); try { await post("/moi/profil", { profil: choix ? choix.value : "comptable" }); } catch (e) { /* le profil se règle une seule fois ; un compte existant garde le sien */ } }
+  await montrerCode(data.code);
   await ouvrirAvecTransition();
+  remiseAZero();
 };
-async function deconnecter() { if (supabase) await supabase.auth.signOut(); jeton = null; $("#appli").classList.remove("ouvert"); $("#connexion").style.display = ""; }
+async function deconnecter() { if (supabase) await supabase.auth.signOut(); jeton = null; remiseAZero(); $("#appli").classList.remove("ouvert"); $("#connexion").style.display = ""; }
 $("#sortir").onclick = deconnecter;
 
 // --- Menus : une plateforme par profil (comptable ou responsable RH) -----------------------------------------------
