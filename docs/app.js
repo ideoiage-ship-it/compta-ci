@@ -91,8 +91,8 @@ function animerChiffres(racine = document) {
   });
 }
 async function chargement(btn, travail) {
-  if (btn) { btn.disabled = true; }
-  try { return await travail(); } finally { if (btn) btn.disabled = false; }
+  if (btn) { btn.disabled = true; btn.classList.add("charge"); }
+  try { return await travail(); } finally { if (btn) { btn.disabled = false; btn.classList.remove("charge"); } }
 }
 
 // --- Connexion --------------------------------------------------------------------------------------------------------
@@ -104,7 +104,7 @@ $("#form-connexion").onsubmit = async ev => {
   const { data, error } = inscription ? await supabase.auth.signUp(identifiants) : await supabase.auth.signInWithPassword(identifiants);
   if (error) { m.textContent = "Connexion impossible : " + error.message; m.className = "message erreur"; m.hidden = false; return; }
   if (!data.session) { m.textContent = "Compte créé. Confirmez votre adresse par le courriel reçu, puis connectez-vous."; m.className = "message"; m.hidden = false; return; }
-  jeton = data.session.access_token; await ouvrir();
+  jeton = data.session.access_token; await ouvrirAvecTransition();
 };
 async function deconnecter() { if (supabase) await supabase.auth.signOut(); jeton = null; $("#appli").classList.remove("ouvert"); $("#connexion").style.display = ""; }
 $("#sortir").onclick = deconnecter;
@@ -115,18 +115,41 @@ const MENU_PRO = [["Travail", [["accueil", "Tableau de bord"], ["ecritures", "Jo
   ["Gestion", [["ventes", "Factures clients"], ["banque", "Rapprochement bancaire"]]],
   ["Sorties", [["etats", "États financiers"], ["documents", "Documents imprimables"]]],
   ["Dossier", [["nouvelle", "Nouvelle entreprise"]]]];
+const ICONES = {
+  accueil: "M3 13h8V3H3zM13 21h8v-8h-8zM13 3v6h8V3zM3 21h8v-6H3z", ecritures: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h14v14H6.5A2.5 2.5 0 0 0 4 19.5z",
+  verifier: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3", recues: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+  ventes: "M4 2v20l3-2 3 2 3-2 3 2 3-2 1 1V2l-1 1-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5", banque: "M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-7 10 7z",
+  personnel: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  paie: "M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01", conges: "M3 4h18v18H3zM16 2v4M8 2v4M3 10h18",
+  etats: "M3 3v18h18M7 16v-5M12 16V7M17 16v-8", documents: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
+  nouvelle: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 8v8M8 12h8" };
+const icone = v => `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES[v] || "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"}"/></svg>`;
 function dessinerMenu() {
   document.body.dataset.espace = etat.espace;
   $("#espace").textContent = etat.espace === "pro" ? "Passer à la vue simple" : "Espace professionnel";
-  const lien = ([v, t]) => `<a href="#${v}" data-vue="${v}" ${etat.vue === v ? 'aria-current="page"' : ""}>${esc(t)}</a>`;
+  const lien = ([v, t]) => `<a href="#${v}" data-vue="${v}" ${etat.vue === v ? 'aria-current="page"' : ""}>${icone(v)}<span>${esc(t)}</span></a>`;
   $("#menu").innerHTML = etat.espace === "pro"
     ? MENU_PRO.map(([titre, liens]) => `<small>${esc(titre)}</small>${liens.map(lien).join("")}`).join("")
-    : MENU.map(lien).join("") + `<a href="#nouvelle" data-vue="nouvelle" ${etat.vue === "nouvelle" ? 'aria-current="page"' : ""}>Nouvelle entreprise</a>`;
+    : MENU.map(lien).join("") + lien(["nouvelle", "Nouvelle entreprise"]);
   $$("#menu a").forEach(a => a.onclick = ev => { ev.preventDefault(); aller(a.dataset.vue); });
 }
 $("#espace").onclick = () => { etat.espace = etat.espace === "pro" ? "simple" : "pro"; stock.ecrire("espace", etat.espace); dessinerMenu(); };
 
 // --- Application ------------------------------------------------------------------------------------------------------
+// Transition apres la connexion : l'ecran se ferme sur une animation sobre, le temps de charger l'espace, puis s'ouvre.
+async function ouvrirAvecTransition() {
+  const t = $("#transition"), reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduit) { await ouvrir(); return; }
+  const etapes = ["Connexion sécurisée", "Chargement de vos entreprises", "Préparation de votre espace"];
+  t.classList.remove("sortie"); t.classList.add("actif"); t.setAttribute("aria-hidden", "false");
+  let i = 0; $("#tr-etape").textContent = etapes[0];
+  const cycle = setInterval(() => { i = Math.min(i + 1, etapes.length - 1); const e = $("#tr-etape"); e.classList.remove("change"); void e.offsetWidth; e.textContent = etapes[i]; e.classList.add("change"); }, 620);
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  try { await Promise.all([ouvrir(), pause(1900)]); } finally { clearInterval(cycle); }
+  t.classList.add("sortie");
+  await pause(650);
+  t.classList.remove("actif", "sortie"); t.setAttribute("aria-hidden", "true");
+}
 async function ouvrir() {
   $("#connexion").style.display = "none"; $("#appli").classList.add("ouvert");
   try {
@@ -145,7 +168,7 @@ async function aller(vue) {
   if (!VUES[vue]) vue = "accueil";
   const mon = ++etat.nav;
   etat.vue = vue; dessinerMenu();
-  $("#vue").innerHTML = `<div class="vide">Chargement...</div>`;
+  $("#vue").innerHTML = `<div class="squelette" aria-busy="true" aria-label="Chargement"><i class="l1"></i><i class="l2"></i><div class="sq-grille"><i></i><i></i><i></i><i></i></div><i class="gd"></i></div>`;
   try { await VUES[vue](); if (mon === etat.nav) animerChiffres($("#vue")); }
   catch (e) { if (mon === etat.nav) $("#vue").innerHTML = `<div class="message erreur" role="alert">${esc(e.message)}</div>`; }
 }

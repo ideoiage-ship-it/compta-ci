@@ -12,11 +12,11 @@ export function installerRH({ VUES, MENU_PRO, etat, api, post, base, rendre, ent
       const [liste, synthese] = await Promise.all([api(`${base()}/rh/salaries?au=${auj()}`), api(`${base()}/rh/synthese?au=${auj()}`)]);
       const tuile = (t, v, u) => `<div class="carte vivante"><h2>${esc(t)}</h2><div class="gros"><span data-n="${v}">0</span><small>${esc(u)}</small></div></div>`;
       rendre(mon, entete("Personnel", "Fiches des salariés. Leur salaire alimente la paie, puis la comptabilité.") +
-        `<div class="grille">${tuile("Effectif", synthese.effectif, "salariés")}${tuile("Masse salariale mensuelle", synthese.masse_salariale_mensuelle, "F CFA")}${tuile("Congés à traiter", synthese.conges_en_attente, "demandes")}${tuile("Alertes", synthese.alertes, "à voir")}</div>` +
+        `<div class="grille tuiles">${tuile("Effectif", synthese.effectif, "salariés")}${tuile("Masse salariale mensuelle", synthese.masse_salariale_mensuelle, "F CFA")}${tuile("Congés à traiter", synthese.conges_en_attente, "demandes")}${tuile("Alertes", synthese.alertes, "à voir")}</div>` +
         `<div class="carte"><h2>Mes salariés</h2>${tableau([["Matricule"], ["Nom"], ["Emploi"], ["Embauché le"], ["Contrat"], ["Salaire de base", 1], [""]],
           liste.map(s => [esc(s.matricule), esc(s.nom), esc(s.emploi || ""), esc(s.date_embauche), esc(s.contrat || "à saisir"), f(s.salaire_base),
-            (s.present ? `<button class="bouton discret mod" data-m="${esc(s.matricule)}" data-sb="${s.salaire_base}" type="button">Modifier le salaire</button> ` : `<span class="pastille attente">Sorti</span> `) +
-              ["contrat_de_travail|Contrat", "attestation_de_travail|Attestation de travail", "attestation_de_salaire|Attestation de salaire"].map(d => `<button class="bouton discret doc" data-d="${d.split("|")[0]}" data-m="${esc(s.matricule)}" type="button">${d.split("|")[1]}</button>`).join(" ")]), "Aucun salarié pour le moment.")}</div>` +
+            (s.present ? `<button class="bouton discret mod" data-m="${esc(s.matricule)}" data-sb="${s.salaire_base}" type="button" title="Modifier le salaire de base">Salaire</button> ` : `<span class="pastille attente">Sorti</span> `) +
+              ["contrat_de_travail|Contrat", "attestation_de_travail|Attest. de travail", "attestation_de_salaire|Attest. de salaire"].map(d => `<button class="bouton discret doc" data-d="${d.split("|")[0]}" data-m="${esc(s.matricule)}" type="button">${d.split("|")[1]}</button>`).join(" ")]), "Aucun salarié pour le moment.")}</div>` +
         `<div class="carte"><h2>Nouveau salarié</h2><form id="sal"><div class="formulaire">
           <label class="champ">Matricule<input id="s-mat" required maxlength="40"></label><label class="champ">Nom et prénoms<input id="s-nom" required maxlength="200"></label>
           <label class="champ">Emploi<input id="s-emp" maxlength="120"></label><label class="champ">N° CNPS<input id="s-cnps" maxlength="40"></label>
