@@ -341,6 +341,52 @@ def document_imprimable(document: str, org: str = Depends(org_accessible), conn=
         "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
+# --- Saisie manuelle et listes de choix ----------------------------------------------------------------------------------
+
+@app.get("/v1/entreprises/{org}/comptes")
+def plan_de_comptes(org: str = Depends(org_accessible), conn=Depends(connexion)):
+    lignes = conn.execute("select numero, libelle from comptes where organisation_id = %s and actif order by numero", (org,)).fetchall()
+    return [{"numero": n, "libelle": l} for n, l in lignes]
+
+
+@app.get("/v1/entreprises/{org}/journaux")
+def liste_des_journaux(org: str = Depends(org_accessible), conn=Depends(connexion)):
+    lignes = conn.execute("select code, libelle from journaux where organisation_id = %s order by code", (org,)).fetchall()
+    return [{"code": c, "libelle": l} for c, l in lignes]
+
+
+class LigneEcriture(BaseModel):
+    compte: str = Field(pattern=r"^\d{2,10}$")
+    debit: int = Field(default=0, ge=0, le=10**13)
+    credit: int = Field(default=0, ge=0, le=10**13)
+    libelle: str | None = Field(default=None, max_length=300)
+
+
+class NouvelleEcriture(BaseModel):
+    date: date
+    journal: str = Field(min_length=1, max_length=10)
+    piece: str | None = Field(default=None, max_length=60)
+    libelle: str = Field(min_length=1, max_length=300)
+    lignes: list[LigneEcriture] = Field(min_length=2, max_length=200)
+
+
+@app.post("/v1/entreprises/{org}/ecritures", status_code=201)
+def saisir_une_ecriture(e: NouvelleEcriture, org: str = Depends(org_accessible), conn=Depends(connexion)):
+    """Saisie manuelle d'une ecriture : controlee en entier avant d'etre enregistree, equilibree, sur une periode ouverte."""
+    return outils.enregistrer_ecritures(conn, org, [{"date": e.date, "journal": e.journal, "piece": e.piece, "libelle": e.libelle,
+                                                      "lignes": [(l.compte, l.debit, l.credit, l.libelle) for l in e.lignes]}])
+
+
+@app.get("/v1/entreprises/{org}/factures")
+def liste_des_factures(org: str = Depends(org_accessible), conn=Depends(connexion)):
+    lignes = conn.execute(
+        """select f.id, f.numero, t.nom, f.date_facture, f.echeance, f.total_ttc, f.montant_regle, f.statut::text, f.est_avoir
+           from factures f join tiers t on t.id = f.tiers_id where f.organisation_id = %s order by f.date_facture desc, f.numero desc nulls first limit 200""",
+        (org,)).fetchall()
+    cles = ("id", "numero", "client", "date", "echeance", "ttc", "regle", "statut", "avoir")
+    return [dict(zip(cles, (str(l[0]), *l[1:]))) for l in lignes]
+
+
 from .extensions import router  # noqa: E402
 
 app.include_router(router)
