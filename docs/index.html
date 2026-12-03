@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compta-CI</title>
+<meta name="theme-color" content="#17694a">
+<meta name="description" content="Comptabilité et fiscalité pour les entreprises ivoiriennes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compta-CI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* Plan : logiciel de gestion a navigation laterale sombre, barre haute avec recherche et bouton de creation,
    tableau de bord en tuiles. Orange pour l'action, vert pour ce qui est valide ou encaisse, ambre pour ce qui attend.
@@ -300,9 +309,14 @@ body[data-espace="pro"] .reglages-nav{flex-direction:column;align-items:stretch;
 #cadre{width:100%;height:calc(100vh - 56px);border:0;background:#fff;display:block}
 body[data-espace="pro"] .marque{display:flex;flex-wrap:wrap}
 body[data-espace="pro"] .marque::after{flex-basis:100%}
+#hors-ligne{position:sticky;top:0;z-index:50;background:var(--charge);color:#fff;text-align:center;padding:8px 12px;font-weight:600;font-size:.92rem}
+#hors-ligne[hidden]{display:none}
+#installer[hidden],#aide-ios[hidden]{display:none}
+#connexion .installer-bloc{margin-top:14px;padding-top:12px;border-top:1px solid var(--trait);text-align:center}
 </style>
 </head>
 <body>
+<div id="hors-ligne" role="status" hidden>Vous êtes hors connexion. Vos données reviendront dès que le réseau sera de retour.</div>
 <div id="connexion">
   <div class="carte">
     <h1>Compta-CI</h1>
@@ -314,6 +328,10 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
     </form>
     <button class="lien" id="bascule" type="button">Créer un compte</button>
     <div id="msg-connexion" class="message" hidden></div>
+    <div class="installer-bloc">
+      <button class="bouton discret" id="installer-connexion" type="button" hidden>Installer l'application</button>
+      <p class="note" id="aide-ios" hidden>Pour installer sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil ».</p>
+    </div>
   </div>
 </div>
 <div id="appli">
@@ -324,6 +342,7 @@ body[data-espace="pro"] .marque::after{flex-basis:100%}
       <div class="reglages-nav">
         <select id="choix-entreprise" aria-label="Entreprise"></select>
         <button class="bouton discret" id="espace" type="button"></button>
+        <button class="bouton discret" id="installer" type="button" hidden>Installer l'application</button>
         <button class="bouton discret" id="sortir" type="button">Se déconnecter</button>
       </div>
     </nav>

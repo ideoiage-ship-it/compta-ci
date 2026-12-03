@@ -330,4 +330,32 @@ const VUES = {
   }
 };
 
+// --- Application installable (PWA) : service worker, bouton Installer, bandeau hors connexion -------------------------
+let invite = null;
+const installee = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+function majInstaller() {
+  const montrer = !!invite && !installee();
+  $("#installer").hidden = !montrer;
+  $("#installer-connexion").hidden = !montrer;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !installee();
+  $("#aide-ios").hidden = !ios;
+}
+window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); invite = ev; majInstaller(); });
+window.addEventListener("appinstalled", () => { invite = null; majInstaller(); toast("Application installée"); });
+async function installer() {
+  if (!invite) return;
+  invite.prompt();
+  try { await invite.userChoice; } catch (e) { /* choix ignore */ }
+  invite = null; majInstaller();
+}
+$("#installer").onclick = installer;
+$("#installer-connexion").onclick = installer;
+const majReseau = () => { $("#hors-ligne").hidden = navigator.onLine; };
+window.addEventListener("online", majReseau);
+window.addEventListener("offline", majReseau);
+majReseau(); majInstaller();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => { /* l'application reste utilisable sans service worker */ }); });
+}
+
 initSession().then(ok => ok ? ouvrir() : null).catch(() => { $("#msg-connexion").textContent = "Service de connexion injoignable."; $("#msg-connexion").className = "message erreur"; $("#msg-connexion").hidden = false; });
