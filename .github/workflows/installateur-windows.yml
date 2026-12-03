@@ -1,5 +1,5 @@
 # Construit l'installateur Windows a partir du code public, sur un serveur GitHub (build verifiable).
-# Lancement : onglet Actions, "Installateur Windows", "Run workflow". Une etiquette vX.Y.Z publie aussi une Release.
+# Lancement : onglet Actions, "Installateur Windows", "Run workflow". La Release est publiee automatiquement.
 name: Installateur Windows
 on:
   workflow_dispatch:
@@ -47,7 +47,9 @@ jobs:
       #       wait-for-completion: true
       #       output-artifact-directory: signe
       - name: Publier la Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.1.0' }}
+          name: Compta-CI 2.1.0
+          body: Installateur Windows gratuit, fonctionne sans Internet. Voir le README pour l'installation.
           files: bureau/dist/Compta-CI-Installation-*.exe
