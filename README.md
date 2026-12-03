@@ -106,3 +106,7 @@ Compta-CI est un logiciel libre, publie sous licence GNU GPL version 3 ou ulteri
 ## Installer la version Windows (gratuite)
 
 Telechargez `Compta-CI-Installation-2.1.0.exe` depuis la page Releases du depot, puis lancez-le. Le logiciel fonctionne sans Internet et garde vos donnees sur votre ordinateur. Comme l'installateur n'est pas encore signe, Windows affiche un avertissement : choisissez "Informations complementaires" puis "Executer quand meme".
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org/). Roles, perimetre et confidentialite : voir [SIGNATURE.md](SIGNATURE.md) et [CONFIDENTIALITE.md](CONFIDENTIALITE.md).

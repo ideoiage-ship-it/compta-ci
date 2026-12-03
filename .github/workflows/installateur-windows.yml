@@ -1,0 +1,53 @@
+# Construit l'installateur Windows a partir du code public, sur un serveur GitHub (build verifiable).
+# Lancement : onglet Actions, "Installateur Windows", "Run workflow". Une etiquette vX.Y.Z publie aussi une Release.
+name: Installateur Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  construire:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Assembler le moteur (Python, PostgreSQL, service, web)
+        run: |
+          pip install packaging zstandard
+          python scripts/assembler_moteur_windows.py bureau/build/moteur
+      - name: Application bureau
+        working-directory: bureau
+        run: |
+          npm ci
+          npx electron-builder --win dir --x64
+      - name: Installateur
+        working-directory: bureau
+        run: |
+          choco install nsis -y --no-progress
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installateur.nsi
+      - uses: actions/upload-artifact@v4
+        id: installateur
+        with:
+          name: Compta-CI-Installation
+          path: bureau/dist/Compta-CI-Installation-*.exe
+      # Signature gratuite par SignPath Foundation : a activer quand la demande est acceptee
+      # (ajouter les secrets SIGNPATH_API_TOKEN, puis renseigner organization-id, project-slug et signing-policy-slug).
+      # - uses: signpath/github-action-submit-signing-request@v1
+      #     with:
+      #       api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #       organization-id: A_RENSEIGNER
+      #       project-slug: compta-ci
+      #       signing-policy-slug: release-signing
+      #       github-artifact-id: ${{ steps.installateur.outputs.artifact-id }}
+      #       wait-for-completion: true
+      #       output-artifact-directory: signe
+      - name: Publier la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bureau/dist/Compta-CI-Installation-*.exe

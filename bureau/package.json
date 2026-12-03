@@ -4,8 +4,9 @@
   "version": "2.1.0",
   "description": "Comptabilité et fiscalité pour les entreprises ivoiriennes, application autonome",
   "author": "Compta-CI",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "private": true,
+  "homepage": "https://github.com/ideoiage-ship-it/compta-ci",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
