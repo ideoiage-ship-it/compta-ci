@@ -106,7 +106,7 @@ async function demarrer(options) {
     fs.writeFileSync(fichierMdp, mdpBase, { mode: 0o600 });
     try {
       await lancer(bin("initdb"), ["-D", pgdata, "-U", "compta", "-A", "scram-sha-256", `--pwfile=${fichierMdp}`, "--encoding=UTF8",
-        "--locale-provider=builtin", "--locale=C.UTF-8", "--no-instructions"], { env: envPg });
+        "--locale-provider=builtin", "--locale=C", "--builtin-locale=C.UTF-8", "--no-instructions"], { env: envPg });
     } finally { try { fs.unlinkSync(fichierMdp); } catch (e) { /* deja supprime */ } }
   }
 
