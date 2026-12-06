@@ -3204,3 +3204,8 @@ begin
     execute format('create trigger %I after insert or update or delete on %I for each row execute function tracer_audit()', 'audit_' || t, t);
   end loop;
 end $$;
+
+-- ===== 0028_declarations_sociales.sql =====
+-- Declarations sociales annuelles (DISA, DASC) : l'annee de naissance et le sexe figurent sur la declaration individuelle.
+alter table salaries add column annee_naissance int check (annee_naissance between 1900 and 2100);
+alter table salaries add column sexe text check (sexe in ('M', 'F'));

@@ -5,7 +5,7 @@ export function installerGestion({ VUES, MENU_PRO, ICONES, etat, api, post, base
     devis: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h4", projets: "M3 7h18v13H3zM8 7V4h8v3M3 13h18",
     immos: "M2 20h20M5 20V9l7-5 7 5v11M9 20v-6h6v6", capital: "M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
     courriers: "M4 4h16v16H4zM4 7l8 6 8-6", pilotage: "M3 3v18h18M7 14l4-4 3 3 5-6", cloture: "M5 11V7a7 7 0 0 1 14 0v4M4 11h16v10H4z",
-    archives: "M21 8v13H3V8M1 3h22v5H1zM10 12h4", aide: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" });
+    declarations: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", archives: "M21 8v13H3V8M1 3h22v5H1zM10 12h4", aide: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" });
 
   const un = (id, titre, aide, contenu) => `<div class="carte"><h2>${esc(titre)}</h2>${aide ? `<p class="aide">${esc(aide)}</p>` : ""}${contenu}</div>`;
   const champ = (id, libelle, extra = "") => `<label class="champ">${esc(libelle)}<input id="${id}" ${extra}></label>`;
@@ -244,6 +244,31 @@ export function installerGestion({ VUES, MENU_PRO, ICONES, etat, api, post, base
       });
     },
 
+    async declarations() {
+      const mon = etat.nav;
+      const an = etat.anneeDecl || Number(auj().slice(0, 4)) - (Number(auj().slice(5, 7)) < 3 ? 1 : 0);
+      const d = await api(`${base()}/declarations/${an}`);
+      const { disa, dasc, revue } = d;
+      const pct4 = v => `${(v * 100).toFixed(2).replace(".", ",")} %`;
+      rendre(mon, entete("Déclarations sociales", `Exercice ${an}. DISA et DASC calculées depuis votre paie, au modèle de la CNPS, et revue des rapprochements fiscaux.`) +
+        `<div class="actions" style="margin-bottom:12px"><label class="champ">Exercice<select id="dc-an">${[...new Set([an + 1, an, an - 1, an - 2])].sort((x, y) => y - x).map(a => `<option ${a === an ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>` +
+        (disa.anomalies.length ? `<p class="message alerte" role="alert">À compléter avant dépôt : ${esc(disa.anomalies.join(" ; "))}. Renseignez-les dans Personnel.</p>` : "") +
+        un("", `DISA : ${disa.salaries.length} salarié(s)`, "Base retraite plafonnée chaque mois, base prestations familiales et accidents du travail plafonnée chaque mois.",
+          tableau([["Nom et prénoms"], ["N° CNPS"], ["Brut", 1], ["Mois", 1], ["Base PF/AT", 1], ["Base retraite", 1]], disa.salaries.map(l => [esc(`${l.nom} ${l.prenoms}`), esc(l.numero_cnps || "Absent"), f(l.brut), String(l.duree), f(l.base_pf_at), f(l.base_retraite)]), "Aucun bulletin comptabilisé sur cet exercice.") +
+          `<div class="actions" style="margin-top:10px"><button class="bouton" id="dc-disa" type="button">Imprimer la DISA</button><button class="bouton discret" id="dc-csv" type="button">Exporter pour e-DISA (CSV)</button></div>`) +
+        un("", "DASC : régularisation annuelle", "Cotisations dues sur les bases de la DISA, moins les cotisations déjà déclarées chaque mois.",
+          tableau([["Régime"], ["Taux", 1], ["Salaires soumis", 1], ["Cotisations", 1]], dasc.regimes.map(r => [esc(r.regime), pct4(r.taux), f(r.base), f(r.cotisation)])) +
+          `<p>Déjà déclaré : <strong>${f(dasc.total_declare)} F CFA</strong>. Dû : <strong>${f(dasc.total_du)} F CFA</strong>. Régularisation : <strong>${f(Math.abs(dasc.regularisation))} F CFA</strong> ${dasc.regularisation > 0 ? "à payer" : "en votre faveur"}.</p>` +
+          `<div class="actions"><button class="bouton" id="dc-dasc" type="button">Imprimer la DASC</button></div>`) +
+        un("", "Revue fiscale et comptable", "Rapprochements entre la paie, la TVA et le grand livre. Un écart est un point à expliquer.",
+          tableau([["Contrôle"], ["Attendu", 1], ["Constaté", 1], ["Écart", 1], ["Résultat"]], revue.map(c => [esc(c.controle), f(c.attendu), f(c.constate), f(c.ecart), `<span class="pastille ${c.ok ? "bon" : "alerte"}">${c.ok ? "Conforme" : "À vérifier"}</span>`])) +
+          `<div class="actions" style="margin-top:10px"><button class="bouton discret" id="dc-rev" type="button">Imprimer la revue</button></div>`));
+      $("#dc-an").onchange = ev => { etat.anneeDecl = Number(ev.target.value); aller("declarations"); };
+      const imp = (id, doc) => $(id).onclick = async () => { try { await apercu(doc, { au: `${an}-12-31` }); } catch (e) { dire(e.message, true); } };
+      imp("#dc-disa", "disa"); imp("#dc-dasc", "dasc"); imp("#dc-rev", "revue_fiscale");
+      $("#dc-csv").onclick = async () => { try { const r = await apiBrut(`${base()}/declarations/${an}/disa.csv`); telecharger("\ufeff" + await r.text(), `disa-${an}.csv`, "text/csv"); } catch (e) { dire(e.message, true); } };
+    },
+
     async aide() {
       const mon = etat.nav;
       const mots = [["SYSCOHADA", "Le référentiel comptable commun aux 17 États de l'OHADA. Il fixe le plan de comptes et la forme des états financiers."],
@@ -280,5 +305,5 @@ export function installerGestion({ VUES, MENU_PRO, ICONES, etat, api, post, base
   MENU_PRO.unshift(["Démarrer", [["demarrage", "Démarrage guidé"], ["aide", "Aide et vocabulaire"]]]);
   groupe("Gestion")[1].push(["tiers", "Clients et fournisseurs"], ["devis", "Devis"], ["projets", "Projets"], ["immos", "Immobilisations"]);
   MENU_PRO.splice(MENU_PRO.findIndex(g => g[0] === "Sorties"), 0, ["Capital et pilotage", [["associes", "Associés et capital"], ["pilotage", "Pilotage"], ["courriers", "Courriers"]]]);
-  groupe("Dossier")[1].unshift(["cloture", "Clôture"], ["archives", "Archives et reprise"]);
+  groupe("Dossier")[1].unshift(["declarations", "Déclarations sociales"], ["cloture", "Clôture"], ["archives", "Archives et reprise"]);
 }

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from html import escape
 
-from . import audit, fiscalite, gestion, liasse, paie, pilotage, stocks
+from . import audit, declarations, fiscalite, gestion, liasse, paie, pilotage, stocks
 from .etats import balance
 
 STYLE = """
@@ -823,6 +823,41 @@ def imprimer_dossier_de_pilotage(conn, org: str, jour: date, p: dict, edite_le: 
     return _page(conn, org, "Dossier de pilotage", f"Situation au {_jour(jour)}", corps, edite_le or jour, provisoire=True)
 
 
+def imprimer_disa(conn, org: str, annee: int, edite_le: date | None = None) -> str:
+    d = declarations.disa(conn, org, annee)
+    t = d["totaux"]
+    lignes = [("", [str(l["ordre"]), escape(l["nom"]), escape(l["prenoms"]), escape(l["numero_cnps"] or "Absent"), str(l["annee_naissance"] or ""), _jour(date.fromisoformat(l["date_embauche"])),
+                    _jour(date.fromisoformat(l["date_depart"])) if l["date_depart"] else "", l["type_salarie"], _fcfa(l["brut"]), str(l["duree"]), _fcfa(l["base_pf_at"]), _fcfa(l["base_retraite"]), l["regime"]])
+              for l in d["salaries"]]
+    lignes.append(("total", ["TOTAL", "", "", "", "", "", "", "", _fcfa(t["brut"]), "", _fcfa(t["base_pf_at"]), _fcfa(t["base_retraite"]), ""]))
+    entetes = [("N°", ""), ("Nom", ""), ("Prénoms", ""), ("N° CNPS", ""), ("Naiss.", ""), ("Embauche", ""), ("Départ", ""), ("Type", ""), ("Salaire brut", "n"), ("Durée", "n"),
+               ("Base PF/AT", "n"), ("Base retraite", "n"), ("Régime", "")]
+    alerte = f'<p class="note">À compléter avant dépôt : {escape("; ".join(d["anomalies"]))}.</p>' if d["anomalies"] else ""
+    corps = _tableau(entetes, lignes) + alerte + f'<p class="note">Durée en mois. Bases plafonnées chaque mois : prestations familiales et accidents du travail à {_fcfa(d["regles"]["plafond_pf_at"])} F, retraite à {_fcfa(d["regles"]["plafond_retraite"])} F. ' \
+            "Préparation de la DISA : le dépôt se fait sur e-DISA ou à la CNPS.</p>"
+    return _page(conn, org, "Déclaration individuelle des salaires annuels (DISA)", f"Exercice {annee}", corps, edite_le or date.today())
+
+
+def imprimer_dasc(conn, org: str, annee: int, edite_le: date | None = None) -> str:
+    d = declarations.dasc(conn, org, annee)
+    mois = _tableau([("Mois", ""), ("Cotisations déclarées", "n")], [("", [f"{m['mois']:02d}/{annee}", _fcfa(m["declare"])]) for m in d["mensuel"]] + [("total", ["Total I", _fcfa(d["total_declare"])])])
+    regimes = _tableau([("Régime", ""), ("Taux", "n"), ("Salaires annuels soumis", "n"), ("Cotisations annuelles", "n")],
+                       [("", [r["regime"], f"{r['taux'] * 100:.2f} %".replace(".", ","), _fcfa(r["base"]), _fcfa(r["cotisation"])]) for r in d["regimes"]] + [("total", ["Total III", "", "", _fcfa(d["total_du"])])])
+    sens = "à payer" if d["regularisation"] > 0 else "en votre faveur (soumis à l'accord préalable de la CNPS)"
+    corps = f"<h2>Rappel des cotisations déclarées</h2>{mois}<h2>Cotisations annuelles à déclarer</h2>{regimes}" \
+            f'<h2>Régularisation annuelle</h2><p><strong>{_fcfa(abs(d["regularisation"]))} F CFA</strong> {sens} (total III moins total I).</p>' \
+            '<p class="note">Document de calcul. Complétez les paiements effectués auprès de la CNPS avant dépôt avec la DISA.</p>'
+    return _page(conn, org, "Déclaration annuelle des salaires et des cotisations (DASC)", f"Exercice {annee}", corps, edite_le or date.today())
+
+
+def imprimer_revue_fiscale(conn, org: str, annee: int, edite_le: date | None = None) -> str:
+    c = declarations.revue_fiscale(conn, org, annee)
+    corps = _tableau([("Contrôle", ""), ("Attendu", "n"), ("Constaté", "n"), ("Écart", "n"), ("Résultat", "")],
+                     [("", [escape(x["controle"]) + f'<br><small>{escape(x["source"])}</small>', _fcfa(x["attendu"]), _fcfa(x["constate"]), _fcfa(x["ecart"]), "Conforme" if x["ok"] else "À vérifier"]) for x in c]) \
+            + '<p class="note">Rapprochements automatiques : un écart signale un point à expliquer, pas une faute. La TVA suppose toutes les ventes à 18 %.</p>'
+    return _page(conn, org, "Revue fiscale et comptable", f"Exercice {annee}", corps, edite_le or date.today())
+
+
 DOCUMENTS = {
     "etats_financiers": imprimer_etats_financiers, "bilan": imprimer_bilan, "compte_de_resultat": imprimer_compte_de_resultat,
     "tableau_des_flux": imprimer_tableau_des_flux, "balance": imprimer_balance, "grand_livre": imprimer_grand_livre, "journal": imprimer_journal,
@@ -836,5 +871,5 @@ DOCUMENTS = {
     "lettre_d_avertissement": imprimer_lettre_d_avertissement, "convocation_a_entretien": imprimer_convocation_a_entretien,
     "accuse_de_demission": imprimer_accuse_de_demission, "solde_de_tout_compte": imprimer_solde_de_tout_compte, "registre_du_personnel": imprimer_registre_du_personnel,
     "devis": imprimer_devis, "courrier": imprimer_courrier, "registre_des_associes": imprimer_registre_des_associes,
-    "dossier_de_pilotage": imprimer_dossier_de_pilotage,
+    "dossier_de_pilotage": imprimer_dossier_de_pilotage, "disa": imprimer_disa, "dasc": imprimer_dasc, "revue_fiscale": imprimer_revue_fiscale,
 }

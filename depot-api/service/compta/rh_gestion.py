@@ -10,22 +10,23 @@ from datetime import date
 from . import outils, rh
 
 CHAMPS_MODIFIABLES = {"nom": str, "numero_cnps": str, "emploi": str, "salaire_base": int, "indemnite_transport": int, "parts": float,
-                      "personnes_cmu": int, "expatrie": bool, "date_sortie": date}
+                      "personnes_cmu": int, "expatrie": bool, "date_sortie": date, "annee_naissance": int, "sexe": str}
 TRESORERIE = {"banque": ("521", "BQ1"), "caisse": ("571", "CAI"), "mobile_money": ("552", "MOB")}
 ELEMENTS = {"salaires": "422", "cnps_cmu": "431", "its": "447", "taxes_employeur": "442"}
 LIBELLES = {"salaires": "Salaires nets", "cnps_cmu": "CNPS et CMU", "its": "Impot sur traitements et salaires", "taxes_employeur": "Taxes a la charge de l'employeur"}
 
 
 def creer_salarie(conn, org: str, matricule: str, nom: str, date_embauche: date, salaire_base: int, *, numero_cnps: str | None = None,
-                  emploi: str | None = None, indemnite_transport: int = 0, parts: float = 1, personnes_cmu: int = 1, expatrie: bool = False) -> str:
+                  emploi: str | None = None, indemnite_transport: int = 0, parts: float = 1, personnes_cmu: int = 1, expatrie: bool = False,
+                  annee_naissance: int | None = None, sexe: str | None = None) -> str:
     if salaire_base <= 0:
         raise ValueError("Le salaire de base doit etre positif")
     if conn.execute("select 1 from salaries where organisation_id = %s and matricule = %s", (org, matricule)).fetchone():
         raise ValueError(f"Le matricule {matricule} existe deja")
     return str(conn.execute(
-        """insert into salaries (organisation_id, matricule, nom, numero_cnps, emploi, date_embauche, salaire_base, indemnite_transport, parts, personnes_cmu, expatrie)
-           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
-        (org, matricule, nom, numero_cnps, emploi, date_embauche, salaire_base, indemnite_transport, parts, personnes_cmu, expatrie)).fetchone()[0])
+        """insert into salaries (organisation_id, matricule, nom, numero_cnps, emploi, date_embauche, salaire_base, indemnite_transport, parts, personnes_cmu, expatrie, annee_naissance, sexe)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+        (org, matricule, nom, numero_cnps, emploi, date_embauche, salaire_base, indemnite_transport, parts, personnes_cmu, expatrie, annee_naissance, sexe)).fetchone()[0])
 
 
 def modifier_salarie(conn, org: str, matricule: str, /, **champs) -> None:

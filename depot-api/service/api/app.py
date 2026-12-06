@@ -380,6 +380,9 @@ def document_imprimable(document: str, org: str = Depends(org_accessible), conn=
         "devis": lambda: i.imprimer_devis(conn, org, *requis(reference=reference)),
         "courrier": lambda: i.imprimer_courrier(conn, org, *requis(reference=reference)),
         "registre_des_associes": lambda: i.imprimer_registre_des_associes(conn, org),
+        "disa": lambda: i.imprimer_disa(conn, org, [*requis(au=au)][0].year),
+        "dasc": lambda: i.imprimer_dasc(conn, org, [*requis(au=au)][0].year),
+        "revue_fiscale": lambda: i.imprimer_revue_fiscale(conn, org, [*requis(au=au)][0].year),
         "dossier_de_pilotage": lambda: i.imprimer_dossier_de_pilotage(conn, org, *requis(au=au), _hypotheses(reference)),
     }
     if document not in fabriques:

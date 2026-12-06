@@ -294,6 +294,8 @@ class NouveauSalarie(BaseModel):
     parts: float = Field(default=1, ge=1, le=5, multiple_of=0.5)
     personnes_cmu: int = Field(default=1, ge=0, le=20)
     expatrie: bool = False
+    annee_naissance: int | None = Field(default=None, ge=1900, le=2100)
+    sexe: Literal["M", "F"] | None = None
 
 
 class ModifSalarie(BaseModel):
@@ -306,6 +308,8 @@ class ModifSalarie(BaseModel):
     personnes_cmu: int | None = Field(default=None, ge=0, le=20)
     expatrie: bool | None = None
     date_sortie: date | None = None
+    annee_naissance: int | None = Field(default=None, ge=1900, le=2100)
+    sexe: Literal["M", "F"] | None = None
 
 
 def _erreur(e: Exception) -> HTTPException:

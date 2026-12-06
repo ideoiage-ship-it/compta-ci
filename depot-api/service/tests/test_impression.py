@@ -82,6 +82,9 @@ def test_tout_document_est_une_page_autonome_et_propre(demo):
         "accuse_de_demission": impression.imprimer_accuse_de_demission(conn, org, "M001", date(2026, 6, 30), EDITE),
         "solde_de_tout_compte": impression.imprimer_solde_de_tout_compte(conn, org, "M001", date(2026, 6, 30), EDITE),
         "registre_du_personnel": impression.imprimer_registre_du_personnel(conn, org, date(2026, 3, 31), EDITE),
+        "disa": impression.imprimer_disa(conn, org, 2026, EDITE),
+        "dasc": impression.imprimer_dasc(conn, org, 2026, EDITE),
+        "revue_fiscale": impression.imprimer_revue_fiscale(conn, org, 2026, EDITE),
     })
     assert set(documents) == set(impression.DOCUMENTS)
     for nom, html in documents.items():

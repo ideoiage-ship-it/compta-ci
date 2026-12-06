@@ -4,11 +4,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from compta import archives, cloture, gestion, outils, pilotage
+from compta import archives, cloture, declarations, gestion, outils, pilotage
 
 from .securite import connexion, org_accessible
 
@@ -255,3 +255,15 @@ class Import(BaseModel):
 @router.post("/ecritures/import", status_code=201)
 def importer(i: Import, org: str = Depends(org_accessible), conn=Depends(connexion)):
     return outils.importer_ecritures_csv(conn, org, i.contenu)
+
+
+# --- Declarations sociales et revue fiscale -----------------------------------------------------------------------------
+
+@router.get("/declarations/{annee}")
+def declarations_annuelles(annee: int = Path(ge=2000, le=2100), org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return {"disa": declarations.disa(conn, org, annee), "dasc": declarations.dasc(conn, org, annee), "revue": declarations.revue_fiscale(conn, org, annee)}
+
+
+@router.get("/declarations/{annee}/disa.csv")
+def disa_csv(annee: int = Path(ge=2000, le=2100), org: str = Depends(org_accessible), conn=Depends(connexion)):
+    return Response(declarations.disa_csv(conn, org, annee), media_type="text/csv; charset=utf-8", headers={"Cache-Control": "no-store"})

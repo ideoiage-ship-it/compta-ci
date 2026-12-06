@@ -22,7 +22,8 @@ export function installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, re
           <label class="champ">Emploi<input id="s-emp" maxlength="120"></label><label class="champ">N° CNPS<input id="s-cnps" maxlength="40"></label>
           <label class="champ">Date d'embauche<input id="s-emb" type="date" value="${auj()}" required></label><label class="champ">Salaire de base (F CFA)<input id="s-sb" inputmode="numeric" required></label>
           <label class="champ">Indemnité de transport<input id="s-tr" inputmode="numeric" value="0"></label><label class="champ">Parts fiscales<input id="s-parts" type="number" min="1" max="5" step="0.5" value="1"></label>
-          <label class="champ">Type de contrat<select id="s-ct"><option value="cdi">CDI</option><option value="cdd">CDD</option></select></label><label class="champ">Fin du CDD<input id="s-fin" type="date"></label></div>
+          <label class="champ">Type de contrat<select id="s-ct"><option value="cdi">CDI</option><option value="cdd">CDD</option></select></label><label class="champ">Fin du CDD<input id="s-fin" type="date"></label>
+          <label class="champ">Année de naissance<input id="s-naiss" type="number" min="1900" max="2100" inputmode="numeric"></label><label class="champ">Sexe<select id="s-sexe"><option value="">Non précisé</option><option value="M">Masculin</option><option value="F">Féminin</option></select></label></div>
           <div class="actions" style="margin-top:10px"><button class="bouton" id="s-ok" type="submit">Enregistrer le salarié</button></div></form></div>`);
       $("#sal").onsubmit = async ev => {
         ev.preventDefault();
@@ -32,7 +33,8 @@ export function installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, re
         try {
           await chargement($("#s-ok"), async () => {
             await post(`${base()}/rh/salaries`, { matricule: mat, nom: $("#s-nom").value.trim(), emploi: $("#s-emp").value.trim() || null, numero_cnps: $("#s-cnps").value.trim() || null,
-              date_embauche: $("#s-emb").value, salaire_base: montant($("#s-sb").value), indemnite_transport: Number($("#s-tr").value.replace(/\s/g, "")) || 0, parts: Number($("#s-parts").value) || 1 });
+              date_embauche: $("#s-emb").value, salaire_base: montant($("#s-sb").value), indemnite_transport: Number($("#s-tr").value.replace(/\s/g, "")) || 0, parts: Number($("#s-parts").value) || 1,
+              annee_naissance: Number($("#s-naiss").value) || null, sexe: $("#s-sexe").value || null });
             await post(`${base()}/rh/contrats`, { matricule: mat, type, debut: $("#s-emb").value, fin: type === "cdd" ? fin : null });
           });
           await aller("personnel"); dire(`Salarié ${mat} enregistré.`);

@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#code-recup:not([hidden])"); pg.click("#code-ok")
     pg.wait_for_selector("#ent"); pg.fill("#rs", "Gestion Plus SARL"); pg.fill("#ncc", "2607777Z"); pg.click("#ent button[type=submit]")
     pg.wait_for_selector(".grand.premier")
-    for v in ("demarrage", "aide", "tiers", "devis", "projets", "immos", "associes", "pilotage", "courriers", "cloture", "archives"):
+    for v in ("demarrage", "aide", "declarations", "tiers", "devis", "projets", "immos", "associes", "pilotage", "courriers", "cloture", "archives"):
         ok(pg.locator(f"#menu a[data-vue={v}]").count() == 1, f"menu : {v}")
 
     vue(pg, "demarrage", ".progression")
@@ -86,6 +86,12 @@ with sync_playwright() as p:
     pg.set_input_files("#im-fic", {"name": "reprise.csv", "mimeType": "text/csv", "buffer": b"date;journal;piece;libelle;compte;debit;credit\n2026-01-15;OD;REP-001;Reprise;521;1000;0\n2026-01-15;OD;REP-001;Reprise;101;0;1000\n"})
     pg.click("#im-ok"); pg.locator("#vue .message", has_text="Import").wait_for()
     ok("réussi" in pg.inner_text("#vue .message"), "reprise de l'historique", pg.inner_text("#vue .message"))
+
+    vue(pg, "declarations", "#dc-disa")
+    ok("DISA" in pg.inner_text("#vue") and "Revue fiscale" in pg.inner_text("#vue"), "declarations sociales affichees")
+    pg.click("#dc-dasc"); pg.wait_for_selector("#apercu.ouvert"); ok("DASC" in pg.frame_locator("#cadre").locator("body").inner_text(), "DASC imprimable"); fermer(pg)
+    with pg.expect_download() as d2: pg.click("#dc-csv")
+    ok(d2.value.suggested_filename.startswith("disa-"), "export e-DISA", d2.value.suggested_filename)
 
     vue(pg, "aide", "#g-rech"); pg.fill("#g-rech", "BFR")
     ok("Besoin en fonds" in pg.inner_text("#g-liste") and "SYSCOHADA" not in pg.inner_text("#g-liste"), "glossaire filtrable")

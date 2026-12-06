@@ -98,3 +98,32 @@ def test_archive_zip_et_export(monde):
     assert client.get(f"{b}/ecritures/export?debut=2026-01-01&fin=2026-12-31", headers=h).status_code == 200
     assert client.get(f"{b}/archive?debut=2026-01-01&fin=2026-12-31", headers=monde["bakary"]).status_code == 404
     assert client.get(f"{b}/cloture/controles?debut=2026-01-01&fin=2026-12-31", headers=h).status_code == 200
+
+
+def test_disa_dasc_et_revue(monde):
+    h, b = monde["awa"], base(monde)
+    assert client.post(f"{b}/rh/salaries", headers=h, json={"matricule": "S1", "nom": "Koffi Estelle Ndri", "date_embauche": "2024-01-01", "salaire_base": 4_000_000,
+                                                          "numero_cnps": "123456", "annee_naissance": 1989, "sexe": "F"}).status_code == 201
+    assert client.post(f"{b}/rh/salaries", headers=h, json={"matricule": "S2", "nom": "Yao Paul", "date_embauche": "2025-06-01", "salaire_base": 200_000}).status_code == 201
+    for mois in (1, 2):
+        assert client.post(f"{b}/paie/2026/{mois}", headers=h, json={"primes": {}}).status_code in (200, 201), mois
+    r = client.get(f"{b}/declarations/2026", headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    s1 = next(l for l in d["disa"]["salaries"] if l["matricule"] == "S1")
+    assert s1["nom"] == "Koffi" and s1["prenoms"] == "Estelle Ndri" and s1["duree"] == 2
+    assert s1["base_retraite"] == 2 * 3_375_000 and s1["base_pf_at"] == 2 * 75_000      # plafonds mensuels appliques
+    s2 = next(l for l in d["disa"]["salaries"] if l["matricule"] == "S2")
+    assert s2["base_pf_at"] == 2 * 75_000 and s2["base_retraite"] == s2["brut"]
+    assert any("S2" in a for a in d["disa"]["anomalies"])
+    assert d["dasc"]["total_declare"] > 0 and len(d["dasc"]["mensuel"]) == 2
+    assert d["dasc"]["total_du"] == sum(x["cotisation"] for x in d["dasc"]["regimes"])
+    assert abs(d["dasc"]["regularisation"]) < 5            # les cotisations mensuelles suivent les memes plafonds : pas d'ecart a regulariser
+    assert len(d["revue"]) == 5 and all("ok" in c for c in d["revue"])
+    assert next(c for c in d["revue"] if c["controle"].startswith("Masse salariale"))["ok"]
+    csv = client.get(f"{b}/declarations/2026/disa.csv", headers=h).text
+    assert csv.splitlines()[0].startswith("NUM ORDRE;NOM") and "TOTAL" in csv.splitlines()[-1]
+    for doc in ("disa", "dasc", "revue_fiscale"):
+        p = client.get(f"{b}/documents/{doc}?au=2026-12-31", headers=h)
+        assert p.status_code == 200 and "2026" in p.text, doc
+    assert client.get(f"{b}/declarations/2026", headers=monde["bakary"]).status_code == 404
