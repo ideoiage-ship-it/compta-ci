@@ -33,6 +33,13 @@ async def _refus_du_moteur(_: Request, e: ValueError):
     return JSONResponse({"erreur": str(e)}, status_code=422)
 
 
+@app.exception_handler(LookupError)
+async def _introuvable(_: Request, e: LookupError):
+    if type(e) is not LookupError:          # une KeyError ou une IndexError est un defaut du programme, pas un element absent
+        raise e
+    return JSONResponse({"erreur": str(e) or "Introuvable"}, status_code=404)
+
+
 @app.exception_handler(psycopg.errors.RaiseException)
 async def _refus_de_la_base(_: Request, e: psycopg.errors.RaiseException):
     # Regle garantie par la base : ecriture desequilibree, periode cloturee, separation des taches...
@@ -307,6 +314,23 @@ def notes_annexes(au: date, org: str = Depends(org_accessible), conn=Depends(con
 
 # --- Documents imprimables -------------------------------------------------------------------------------------------
 
+def _hypotheses(texte: str | None) -> dict:
+    """Hypotheses du dossier de pilotage : cle=valeur separees par des points-virgules. Une valeur illisible est refusee."""
+    sortie: dict[str, str] = {}
+    for morceau in (texte or "").split(";"):
+        if not morceau.strip():
+            continue
+        cle, _, valeur = morceau.partition("=")
+        if cle.strip() not in {"flux", "croissance", "taux", "terminale", "horizon", "multiple", "annuites", "tauxpret", "duree", "part"}:
+            raise ValueError(f"Hypothèse inconnue : {cle.strip()[:30]}")
+        try:
+            float(valeur)
+        except ValueError:
+            raise ValueError(f"Valeur illisible pour {cle.strip()}") from None
+        sortie[cle.strip()] = valeur.strip()
+    return sortie
+
+
 @app.get("/v1/entreprises/{org}/documents/{document}", response_class=HTMLResponse)
 def document_imprimable(document: str, org: str = Depends(org_accessible), conn=Depends(connexion),
                         debut: date | None = None, fin: date | None = None, au: date | None = None, mois: date | None = None,
@@ -353,6 +377,10 @@ def document_imprimable(document: str, org: str = Depends(org_accessible), conn=
         "accuse_de_demission": lambda: i.imprimer_accuse_de_demission(conn, org, *requis(matricule=matricule, au=au)),
         "solde_de_tout_compte": lambda: i.imprimer_solde_de_tout_compte(conn, org, *requis(matricule=matricule, au=au)),
         "registre_du_personnel": lambda: i.imprimer_registre_du_personnel(conn, org, *requis(au=au)),
+        "devis": lambda: i.imprimer_devis(conn, org, *requis(reference=reference)),
+        "courrier": lambda: i.imprimer_courrier(conn, org, *requis(reference=reference)),
+        "registre_des_associes": lambda: i.imprimer_registre_des_associes(conn, org),
+        "dossier_de_pilotage": lambda: i.imprimer_dossier_de_pilotage(conn, org, *requis(au=au), _hypotheses(reference)),
     }
     if document not in fabriques:
         raise HTTPException(404, "Document inconnu")
@@ -413,6 +441,8 @@ app.include_router(routeur_equipe)
 from .extensions import router  # noqa: E402
 
 app.include_router(router)
+from .gestion import router as routeur_gestion  # noqa: E402
+app.include_router(routeur_gestion)
 
 if os.environ.get("COMPTA_MODE") == "local":
     from . import local as _local

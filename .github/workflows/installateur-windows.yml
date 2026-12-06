@@ -54,7 +54,7 @@ jobs:
       - name: Publier la Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.2.2' }}
-          name: Compta-CI 2.2.2
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }}
+          name: Compta-CI 2.3.0
           body: Installateur Windows gratuit, fonctionne sans Internet. Voir le README pour l'installation.
           files: bureau/dist/Compta-CI-Installation-*.exe

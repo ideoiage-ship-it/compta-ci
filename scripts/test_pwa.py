@@ -70,7 +70,7 @@ with sync_playwright() as p:
     VERSION = re.search(r'VERSION = "([^"]+)"', (RACINE / "sw.js").read_text()).group(1)
     ok(cles == [VERSION], "un seul cache, versionne", cles)
     urls = pg.evaluate("caches.open('" + VERSION + "').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname))")
-    attendus = ["/", "/index.html", "/app.js", "/rh.js", "/config.js", "/manifest.webmanifest", "/icones/icone-192.png", "/icones/icone-512.png", "/icones/icone-maskable-512.png", "/icones/apple-touch-icon.png", "/icones/favicon-32.png"]
+    attendus = ["/", "/index.html", "/app.js", "/rh.js", "/gestion.js", "/config.js", "/manifest.webmanifest", "/icones/icone-192.png", "/icones/icone-512.png", "/icones/icone-maskable-512.png", "/icones/apple-touch-icon.png", "/icones/favicon-32.png"]
     pre = "" if BASE.count("/") <= 2 else "/" + BASE.split("/", 3)[3].strip("/")
     attendus = [pre + a if a != "/" else pre + "/" for a in attendus]
     ok(all(a in urls for a in attendus), "coquille entierement mise en cache", [a for a in attendus if a not in urls])

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from html import escape
 
-from . import audit, fiscalite, liasse, paie, stocks
+from . import audit, fiscalite, gestion, liasse, paie, pilotage, stocks
 from .etats import balance
 
 STYLE = """
@@ -745,6 +745,84 @@ def imprimer_registre_du_personnel(conn, org: str, au: date, edite_le: date | No
     return _page(conn, org, "Registre du personnel", f"Situation au {_jour(au)}", corps, jour)
 
 
+# --- Devis, courriers officiels, associes et dossier de pilotage -------------------------------------------------------
+
+def imprimer_devis(conn, org: str, devis_id: str, edite_le: date | None = None) -> str:
+    r = conn.execute("select numero, client, date_devis, validite_jours, objet, statut::text from devis where id = %s and organisation_id = %s", (devis_id, org)).fetchone()
+    if not r:
+        raise ValueError("Devis introuvable")
+    numero, client, jour, validite, objet, statut = r
+    lignes = gestion.lignes_du_devis(conn, devis_id)
+    rows = []
+    for l in lignes:
+        ht = int(round(float(l["quantite"]) * l["prix_unitaire"]))
+        rows.append(("", [escape(l["designation"]), f"{float(l['quantite']):g}", _fcfa(l["prix_unitaire"]), f"{float(l['tva_taux']):g} %", _fcfa(ht)]))
+    t = gestion.totaux_lignes(lignes)
+    rows += [("total", ["Total hors taxes", "", "", "", _fcfa(t["total_ht"])]), ("", ["TVA", "", "", "", _fcfa(t["tva"])]),
+             ("total", ["Total toutes taxes comprises", "", "", "", _fcfa(t["total_ttc"])])]
+    tableau = _tableau([("Désignation", ""), ("Quantité", "n"), ("Prix unitaire", "n"), ("TVA", "n"), ("Montant HT", "n")], rows)
+    soc = _societe(conn, org)
+    nom, qualite = _signataire(soc)
+    fin = jour + timedelta(days=validite)
+    corps = (f'<p><strong>Client : {escape(client)}</strong></p>' + (f"<p>Objet : {escape(objet)}</p>" if objet else "") + tableau +
+             f"<p>Devis valable {validite} jours, soit jusqu'au {_jour(fin)}.</p>"
+             f'<div class="signatures"><div>Pour la société<br>{escape(nom)}, {escape(qualite)}</div><div>Bon pour accord du client, précédé de la date et de la mention « lu et approuvé »</div></div>')
+    return _page(conn, org, "Devis " + numero, f"Établi le {_jour(jour)}", corps, edite_le or jour, provisoire=statut == "brouillon", reference=numero)
+
+
+def imprimer_courrier(conn, org: str, courrier_id: str, edite_le: date | None = None) -> str:
+    r = conn.execute("select numero, objet, destinataire, corps, date_courrier, statut from courriers where id = %s and organisation_id = %s", (courrier_id, org)).fetchone()
+    if not r:
+        raise ValueError("Courrier introuvable")
+    numero, objet, destinataire, texte, jour, statut = r
+    soc = _societe(conn, org)
+    nom, qualite = _signataire(soc)
+    paragraphes = "".join(f"<p>{escape(p)}</p>" for p in texte.split("\n\n") if p.strip())
+    corps = (f'<div class="lettre"><p><strong>À l\'attention de {escape(destinataire)}</strong></p><p><strong>Objet : {escape(objet)}</strong></p>{paragraphes}</div>'
+             f'<div class="signatures"><div>Fait le {_jour(jour)}<br>{escape(nom)}, {escape(qualite)}</div><div></div></div>')
+    return _page(conn, org, "Courrier officiel", f"{objet}", corps, edite_le or jour, provisoire=statut == "brouillon", reference=numero or "Brouillon, non numéroté")
+
+
+def imprimer_registre_des_associes(conn, org: str, edite_le: date | None = None) -> str:
+    reg = gestion.registre_des_associes(conn, org)
+    if not reg["associes"]:
+        raise ValueError("Aucun associé enregistré")
+    rows = [("", [escape(a["nom"]), f"{a['parts']:,}".replace(",", " "), f"{a['pourcentage']:g} %", _fcfa(a["capital_souscrit"]), _fcfa(a["capital_libere"]),
+                  _fcfa(a["dividendes_declares"] - a["dividendes_payes"] or None), _fcfa(a["solde_compte_courant"] or None)]) for a in reg["associes"]]
+    rows.append(("total", ["Total", f"{reg['total_parts']:,}".replace(",", " "), "100 %", _fcfa(reg["capital_souscrit"]), _fcfa(reg["capital_libere"]), "", _fcfa(reg["comptes_courants"] or None)]))
+    corps = _tableau([("Associé", ""), ("Parts", "n"), ("Détention", "n"), ("Capital souscrit", "n"), ("Capital libéré", "n"), ("Dividendes à payer", "n"), ("Compte courant", "n")], rows)
+    return _page(conn, org, "Registre des associés", "Capital et comptes courants", corps, edite_le or date.today())
+
+
+def imprimer_dossier_de_pilotage(conn, org: str, jour: date, p: dict, edite_le: date | None = None) -> str:
+    """Equilibre financier, valorisation prospective et capacite d'emprunt dans un seul document, hypotheses en evidence."""
+    ind = pilotage.indicateurs(conn, org, jour)
+    flux = int(p.get("flux", ind["caf"]))
+    val = pilotage.valorisation(flux, float(p.get("croissance", 5)), float(p.get("taux", 12)), float(p.get("terminale", 2)), int(p.get("horizon", 5)),
+                                ind["dette_nette"], float(p["multiple"]) if p.get("multiple") else None)
+    cap = pilotage.capacite_d_emprunt(ind["caf"], int(p.get("annuites", 0)), float(p.get("tauxpret", 10)), int(p.get("duree", 5)), float(p.get("part", 60)))
+    eq = _tableau([("Indicateur", ""), ("Valeur", "n")], [
+        ("", [x, v]) for x, v in (("Chiffre d'affaires", _fcfa(ind["chiffre_d_affaires"])), ("Résultat net", _fcfa(ind["resultat_net"])),
+                                  ("Capacité d'autofinancement", _fcfa(ind["caf"])), ("Fonds de roulement", _fcfa(ind["fonds_de_roulement"])),
+                                  ("Besoin en fonds de roulement", _fcfa(ind["besoin_en_fonds_de_roulement"])), ("Trésorerie nette", _fcfa(ind["tresorerie_nette"])),
+                                  ("Dettes financières", _fcfa(ind["dettes_financieres"])))])
+    def ligne(nom, s):
+        return ("", [nom, _fcfa(s["valeur_entreprise"]), _fcfa(s["capitaux_propres"])])
+    v = [ligne("Scénario prudent", val["prudent"]), ligne("Plan exécuté", val["plan_execute"])]
+    if "multiple" in val:
+        v.append(ligne(f"Multiple de {val['multiple']['coefficient']:g}", val["multiple"]))
+    valo = _tableau([("Méthode", ""), ("Valeur d'entreprise", "n"), ("Valeur des capitaux propres", "n")], v)
+    h = val["hypotheses"]
+    hyp = (f"<p class='meta'>Hypothèses : flux de départ {_fcfa(h['flux_initial'])} F CFA, croissance {h['croissance']:g} % par an, taux d'actualisation {h['taux']:g} %, "
+           f"croissance terminale {h['croissance_terminale']:g} %, horizon {h['horizon']} ans, dette nette {_fcfa(h['dette_nette'])} F CFA.</p>")
+    emp = (f"<p>Avec {cap['hypotheses']['part_maximale']:g} % de la capacité d'autofinancement affectés au service de la dette, un prêt de "
+           f"{cap['hypotheses']['duree_annees']} ans à {cap['hypotheses']['taux']:g} % permet d'emprunter environ <strong>{_fcfa(cap['capacite'])} F CFA</strong> "
+           f"(annuité disponible {_fcfa(cap['annuite_disponible'])} F CFA, soit {_fcfa(cap['mensualite_disponible'])} F CFA par mois).</p>")
+    corps = ("<h2>Équilibre financier</h2>" + eq + "<h2>Valorisation prospective</h2>" + valo + hyp + "<h2>Capacité d'emprunt</h2>" + emp +
+             "<p class='meta'>Estimations indicatives fondées sur vos hypothèses. À faire valider avant tout dépôt auprès d'un tiers.</p>")
+    return _page(conn, org, "Dossier de pilotage", f"Situation au {_jour(jour)}", corps, edite_le or jour, provisoire=True)
+
+
 DOCUMENTS = {
     "etats_financiers": imprimer_etats_financiers, "bilan": imprimer_bilan, "compte_de_resultat": imprimer_compte_de_resultat,
     "tableau_des_flux": imprimer_tableau_des_flux, "balance": imprimer_balance, "grand_livre": imprimer_grand_livre, "journal": imprimer_journal,
@@ -757,4 +835,6 @@ DOCUMENTS = {
     "avenant_au_contrat": imprimer_avenant_au_contrat, "decision_de_conge": imprimer_decision_de_conge, "demande_de_conge": imprimer_demande_de_conge,
     "lettre_d_avertissement": imprimer_lettre_d_avertissement, "convocation_a_entretien": imprimer_convocation_a_entretien,
     "accuse_de_demission": imprimer_accuse_de_demission, "solde_de_tout_compte": imprimer_solde_de_tout_compte, "registre_du_personnel": imprimer_registre_du_personnel,
+    "devis": imprimer_devis, "courrier": imprimer_courrier, "registre_des_associes": imprimer_registre_des_associes,
+    "dossier_de_pilotage": imprimer_dossier_de_pilotage,
 }

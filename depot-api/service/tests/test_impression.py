@@ -56,7 +56,16 @@ def test_tout_document_est_une_page_autonome_et_propre(demo):
         "lettre_de_confirmation": impression.imprimer_lettre_de_confirmation(conn, org, "SIVOP", T1[1], EDITE),
         "balance_agee": impression.imprimer_balance_agee(conn, org, T1[1], EDITE),
     }
+    from compta import gestion
+    devis = gestion.creer_devis(conn, org, "Hôtel <Ivoire>", date(2026, 3, 2), [{"designation": "Conception", "quantite": 2, "prix_unitaire": 150000}], 30, "Refonte")
+    cour = str(conn.execute("insert into courriers (organisation_id, objet, destinataire, corps, date_courrier) values (%s, 'Demande', 'Direction', 'Madame, Monsieur', %s) returning id",
+                            (org, date(2026, 3, 10))).fetchone()[0])
+    gestion.creer_associe(conn, org, "Koffi Yao")
     documents.update({
+        "devis": impression.imprimer_devis(conn, org, devis["id"], EDITE),
+        "courrier": impression.imprimer_courrier(conn, org, cour, EDITE),
+        "registre_des_associes": impression.imprimer_registre_des_associes(conn, org, EDITE),
+        "dossier_de_pilotage": impression.imprimer_dossier_de_pilotage(conn, org, T1[1], {"flux": "5000000", "croissance": "5", "taux": "12"}, EDITE),
         "recu": impression.imprimer_recu(conn, org, "REC-2026-0001", EDITE),
         "fiche_de_stock": impression.imprimer_fiche_de_stock(conn, org, "RIZ25", EDITE),
         "attestation_de_travail": impression.imprimer_attestation_de_travail(conn, org, "M001", EDITE),

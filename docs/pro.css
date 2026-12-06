@@ -404,3 +404,14 @@ body[data-profil="rh"][data-espace="pro"] .menu a[aria-current="page"] { backgro
 #code-recup .code-grand { font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .08em; text-align: center; padding: 16px 10px; border-radius: 12px; background: var(--accent-doux); color: var(--accent-fort); margin-bottom: 14px; user-select: all; }
 #code-recup .bouton { width: 100%; margin-top: 8px; }
 #form-oubli[hidden] { display: none; }
+
+/* Gestion complementaire : progression, glossaire, grilles de reflexion */
+body[data-espace="pro"] .progression { height: 10px; border-radius: 999px; background: var(--trait-fin); overflow: hidden; margin: 6px 0 14px; }
+body[data-espace="pro"] .progression i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .5s var(--sortie); }
+body[data-espace="pro"] .glossaire { margin: 12px 0 0; }
+body[data-espace="pro"] .glossaire dt { font-weight: 700; margin-top: 12px; }
+body[data-espace="pro"] .glossaire dd { margin: 2px 0 0; color: var(--encre-2); line-height: 1.5; }
+body[data-espace="pro"] textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface); color: var(--encre); resize: vertical; }
+body[data-espace="pro"] .carte h3 { margin: 0 0 6px; font-size: 15px; }
+body[data-espace="pro"] .carte th[scope="row"] { text-align: left; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { body[data-espace="pro"] .progression i { transition: none; } }

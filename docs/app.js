@@ -1,4 +1,5 @@
 import { installerRH } from "./rh.js";
+import { installerGestion } from "./gestion.js";
 const C = window.COMPTA_CONFIG;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -67,6 +68,15 @@ async function api(chemin, options = {}) {
   return corps;
 }
 const post = (c, o) => api(c, { method: "POST", body: JSON.stringify(o) });
+// Telechargement d'un fichier : renvoie la reponse brute (blob, texte) ou leve une erreur lisible.
+async function apiBrut(chemin) {
+  let r;
+  try { r = await fetch(C.api + chemin, { headers: { Authorization: "Bearer " + jeton } }); }
+  catch (e) { throw new Error("Le serveur ne répond pas. Patientez une minute puis réessayez."); }
+  if (r.status === 401) { await deconnecter(); throw new Error("Session expirée"); }
+  if (!r.ok) { let m = "Téléchargement impossible"; try { m = messageErreur(await r.json()); } catch (e) { /* corps non JSON */ } throw new Error(m); }
+  return r;
+}
 const base = () => `/entreprises/${etat.org}`;
 
 // --- Retours a l'ecran ------------------------------------------------------------------------------------------------
@@ -475,6 +485,7 @@ async function installer() {
   invite = null; majInstaller();
 }
 installerRH({ VUES, MENU_PRO, MENU_RH, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, $, $$ });
+installerGestion({ VUES, MENU_PRO, ICONES, etat, api, post, base, rendre, entete, tableau, vide, pastille, f, esc, auj, montant, dire, chargement, aller, apercu, telecharger, apiBrut, $, $$ });
 $("#installer").onclick = installer;
 $("#installer-connexion").onclick = installer;
 const majReseau = () => { $("#hors-ligne").hidden = navigator.onLine; };
